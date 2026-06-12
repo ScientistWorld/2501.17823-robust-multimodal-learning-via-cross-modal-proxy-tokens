@@ -2,8 +2,8 @@
 # Once you set action to 'done', STOP immediately.
 # Do NOT sleep, poll, or wait. The system reads this file
 # only after your turn ends.
-action: done
+action: pending
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Stratified 50/50 prediction-index split; train/test both score 7 metrics across 2 existing experiments; scripts written, scores produced later."
+notes: ""
