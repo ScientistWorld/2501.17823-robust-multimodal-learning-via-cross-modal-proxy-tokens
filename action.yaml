@@ -3,4 +3,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Deterministic stratified complementary half-split over saved predictions; 60 train metric values and 60 test metric values across 2 experiments/6 methods; method sets match, no nulls, missing-modality test averages ~2.6 points above train and complete-modality gap is ~0.6 points; complete task is high but not byte-identical or fully saturated."
+notes: "Made scripts resolve the repo root from their own path and fixed data/downloads/.gitkeep tracking for fresh-clone reproducibility."
