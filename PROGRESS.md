@@ -11,6 +11,7 @@
 - First compute job completed successfully: `scripts/reproduce.sh` trained the no-proxy baseline and CMPT method, wrote predictions and `scoring/scores.json`, and passed `python validate.py --compare`.
 - Revised the synthetic generator after the first job showed the initial benchmark was not discriminative. The new generator uses two latent factors with asymmetric direct/shadow evidence so a complete-input classifier can solve the task while missing-modality robustness requires recovering a proxy for the absent view.
 - Second compute job completed successfully on the revised benchmark and supports the core claim.
+- Continuation audit job completed successfully after replacing the synthetic-only reference with the paper-reported UPMC Food-101 alignment ablation. `python validate.py --compare` passes on the corrected scoring contract.
 
 ## Results
 
@@ -23,10 +24,14 @@
   - CMPT: 98.23% complete accuracy, 98.19% complete macro F1, 75.68% average missing-modality accuracy.
   - Missing-modality gain: +48.23 percentage points for CMPT over the no-proxy baseline.
 - Assessment: this supports the central claim at scaled size: CMPT improves robustness when a modality is absent without degrading complete-input classification.
+- Corrected paper-ablation comparison on the same scaled benchmark:
+  - CMPT without alignment (`lambda = 0.0`): 98.65% complete accuracy, 98.67% complete macro F1, 73.33% average missing-modality accuracy.
+  - CMPT with alignment (`lambda = 0.2`): 98.23% complete accuracy, 98.19% complete macro F1, 75.68% average missing-modality accuracy.
+  - Missing-modality gain from alignment: +2.34 percentage points, with complete-modality performance still near 98%.
 
 ## Current Milestone
 
-- Reset to `method_runs` for continuation audit; a new job is being submitted to restore `core_claim` using the corrected paper-sourced reference and alignment-ablation baseline.
+- `core_claim`
 
 ## Remaining
 
@@ -40,6 +45,7 @@
 - The first synthetic benchmark was too easy because each individual modality was linearly separable.
 - The original multimodal datasets were not downloaded in this reproduction; the completed claim is based on a documented scaled substitute.
 - Audit found that the prior `reference.json` used synthetic calibrated numbers instead of paper-reported numbers. This has been fixed by using the paper's UPMC Food-101 alignment ablation as the reference comparison.
+- The scaled model has far fewer trainable parameters than the paper's CLIP/BERT setting; this is documented as a model-scale deviation, not an algorithmic change.
 
 ## Deviations from Paper
 
