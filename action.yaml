@@ -1,8 +1,8 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: done
+action: pending
 gpus: 1
 test: false
-milestone: core_claim
-notes: "Corrected scoring reference to paper-reported UPMC Food-101 alignment ablation and reran the scaled benchmark. CMPT with alignment improves missing-modality accuracy from 73.33% to 75.68% over lambda=0.0 while preserving high complete-modality accuracy; validation passes."
+milestone: method_runs
+notes: ""
