@@ -1,7 +1,7 @@
 {
   "experiments": {
-    "synthetic_missing_modality": {
-      "description": "Scaled missing-modality classification benchmark mirroring the paper's robustness claim; baseline reference is calibrated for this synthetic gym.",
+    "upmc_food101_alignment_ablation_missing_scaled": {
+      "description": "Paper Table 5 UPMC Food-101 alignment-loss ablation, evaluated here on the scaled paired-token benchmark with the same missing-modality scenarios.",
       "weight": 0.7,
       "primary_metric": "missing_avg_accuracy",
       "metrics": {
@@ -11,24 +11,24 @@
         "trainable_params_M": {"higher_is_better": false, "coefficient": -0.2}
       },
       "results": {
-        "no_proxy_baseline": {
+        "cmpt_no_align": {
           "type": "baseline",
-          "missing_avg_accuracy": 27.45,
-          "image_missing_accuracy": 27.60,
-          "text_missing_accuracy": 27.29,
-          "trainable_params_M": 0.001616
+          "missing_avg_accuracy": 78.715,
+          "image_missing_accuracy": 73.12,
+          "text_missing_accuracy": 84.31,
+          "trainable_params_M": 0.271
         },
         "cmpt": {
           "type": "proposed",
-          "missing_avg_accuracy": 75.68,
-          "image_missing_accuracy": 75.21,
-          "text_missing_accuracy": 76.15,
-          "trainable_params_M": 0.001616
+          "missing_avg_accuracy": 80.485,
+          "image_missing_accuracy": 75.66,
+          "text_missing_accuracy": 85.31,
+          "trainable_params_M": 0.271
         }
       }
     },
-    "synthetic_complete_modality": {
-      "description": "Complete-modality classification benchmark checking that robustness does not destroy full-input performance; baseline reference is calibrated for this synthetic gym.",
+    "upmc_food101_alignment_ablation_complete_scaled": {
+      "description": "Paper Table 5 UPMC Food-101 complete-modality alignment-loss ablation, evaluated here on the scaled paired-token benchmark.",
       "weight": 0.3,
       "primary_metric": "complete_accuracy",
       "metrics": {
@@ -37,17 +37,17 @@
         "trainable_params_M": {"higher_is_better": false, "coefficient": -0.2}
       },
       "results": {
-        "no_proxy_baseline": {
+        "cmpt_no_align": {
           "type": "baseline",
-          "complete_accuracy": 97.92,
-          "complete_macro_f1": 97.95,
-          "trainable_params_M": 0.001616
+          "complete_accuracy": 93.96,
+          "complete_macro_f1": 93.96,
+          "trainable_params_M": 0.271
         },
         "cmpt": {
           "type": "proposed",
-          "complete_accuracy": 98.23,
-          "complete_macro_f1": 98.19,
-          "trainable_params_M": 0.001616
+          "complete_accuracy": 94.47,
+          "complete_macro_f1": 94.47,
+          "trainable_params_M": 0.271
         }
       }
     }

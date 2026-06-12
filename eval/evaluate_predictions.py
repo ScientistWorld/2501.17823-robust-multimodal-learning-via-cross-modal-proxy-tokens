@@ -38,8 +38,8 @@ def main() -> None:
     args = parser.parse_args()
 
     results: dict[str, dict[str, dict[str, float]]] = {
-        "synthetic_missing_modality": {"results": {}},
-        "synthetic_complete_modality": {"results": {}},
+        "upmc_food101_alignment_ablation_missing_scaled": {"results": {}},
+        "upmc_food101_alignment_ablation_complete_scaled": {"results": {}},
     }
     for method in args.methods:
         manifest_path = Path(args.outputs) / method / f"{method}_manifest.json"
@@ -55,13 +55,13 @@ def main() -> None:
         text_acc = accuracy(text_pred, text_label)
         missing_avg = (image_acc + text_acc) / 2.0
 
-        results["synthetic_missing_modality"]["results"][method] = {
+        results["upmc_food101_alignment_ablation_missing_scaled"]["results"][method] = {
             "missing_avg_accuracy": missing_avg,
             "image_missing_accuracy": image_acc,
             "text_missing_accuracy": text_acc,
             "trainable_params_M": params_m,
         }
-        results["synthetic_complete_modality"]["results"][method] = {
+        results["upmc_food101_alignment_ablation_complete_scaled"]["results"][method] = {
             "complete_accuracy": accuracy(complete_pred, complete_label),
             "complete_macro_f1": macro_f1(complete_pred, complete_label),
             "trainable_params_M": params_m,

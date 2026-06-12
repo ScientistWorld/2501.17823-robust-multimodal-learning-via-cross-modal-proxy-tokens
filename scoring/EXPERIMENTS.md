@@ -1,9 +1,9 @@
 # Experiment Overview
 
-## synthetic_missing_modality
+## upmc_food101_alignment_ablation_missing_scaled
 
-Tests whether the reproduced system handles the paper's central stress case: classification when one of two input modalities is absent at inference time. The experiment averages the two single-modality-available settings and also reports each direction separately.
+Tests whether the reproduced system handles the paper's central stress case: classification when one of two input modalities is absent at inference time. The experiment compares the paper's reported alignment-loss ablation settings on a scaled paired-token benchmark, averages the two single-modality-available settings, and also reports each direction separately.
 
-## synthetic_complete_modality
+## upmc_food101_alignment_ablation_complete_scaled
 
-Tests whether robustness to missing inputs comes without destroying normal complete-input classification performance. This guards against methods that over-specialize to missing-modality cases but underperform when all information is present.
+Tests whether robustness to missing inputs comes without destroying normal complete-input classification performance. This mirrors the complete-modality row of the paper's alignment-loss ablation and guards against methods that over-specialize to missing-modality cases but underperform when all information is present.

@@ -8,7 +8,7 @@ Higher accuracy and F1 are better. Lower trainable parameter count is better as 
 
 ## Baselines and Targets
 
-The main baseline is a standard two-modality classifier trained on complete pairs and evaluated with one modality absent. The target method should improve missing-modality accuracy while preserving complete-modality accuracy. The paper's closest reported reference is UPMC Food-101 inference-only missing-modality evaluation: 75.66% with text missing, 85.31% with image missing, and 94.47% with both modalities.
+The main scored baseline is the paper's alignment-loss ablation, CMPT with `lambda = 0.0`, compared to the proposed CMPT setting `lambda = 0.2`. The target method should improve missing-modality accuracy while preserving complete-modality accuracy. The paper's closest reported reference is UPMC Food-101 Table 5: for `lambda = 0.0`, 73.12% with text missing, 84.31% with image missing, and 93.96% with both modalities; for `lambda = 0.2`, 75.66%, 85.31%, and 94.47%.
 
 ## Evaluation Protocol
 

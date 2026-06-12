@@ -28,5 +28,5 @@ mkdir -p scoring
 
 python eval/evaluate_predictions.py \
   --outputs outputs \
-  --methods no_proxy_baseline cmpt \
+  --methods cmpt_no_align cmpt \
   --scores scoring/scores.json

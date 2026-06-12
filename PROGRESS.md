@@ -6,6 +6,7 @@
 - Implemented a compact reproduction in `method/cmpt_repro` with the paper's actual computation: per-modality CMPTs, rank-1 LoRA attention adapters, alignment loss, missing-modality gating, and additive fusion.
 - Added a deterministic paired-modality benchmark generator in `data/generate_synthetic_cmpt.py`.
 - Added an evaluator in `eval/evaluate_predictions.py` that scores saved predictions without importing `method/`.
+- Audited the scoring setup and replaced the synthetic-only reference baseline with the paper-reported UPMC Food-101 alignment-loss ablation: CMPT with `lambda = 0.0` versus CMPT with `lambda = 0.2`.
 - `python validate.py --reference-only` passes.
 - First compute job completed successfully: `scripts/reproduce.sh` trained the no-proxy baseline and CMPT method, wrote predictions and `scoring/scores.json`, and passed `python validate.py --compare`.
 - Revised the synthetic generator after the first job showed the initial benchmark was not discriminative. The new generator uses two latent factors with asymmetric direct/shadow evidence so a complete-input classifier can solve the task while missing-modality robustness requires recovering a proxy for the absent view.
@@ -25,7 +26,7 @@
 
 ## Current Milestone
 
-- `core_claim`
+- Reset to `method_runs` for continuation audit; a new job is being submitted to restore `core_claim` using the corrected paper-sourced reference and alignment-ablation baseline.
 
 ## Remaining
 
@@ -38,6 +39,7 @@
 - The login-node Python lacks NumPy, so data generation is deferred to the compute container after `environment/setup.sh` installs dependencies.
 - The first synthetic benchmark was too easy because each individual modality was linearly separable.
 - The original multimodal datasets were not downloaded in this reproduction; the completed claim is based on a documented scaled substitute.
+- Audit found that the prior `reference.json` used synthetic calibrated numbers instead of paper-reported numbers. This has been fixed by using the paper's UPMC Food-101 alignment ablation as the reference comparison.
 
 ## Deviations from Paper
 

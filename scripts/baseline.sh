@@ -20,8 +20,10 @@ cd /home/user
 bash scripts/download.sh
 python -m method.cmpt_repro.train \
   --data data/cmpt_synthetic.npz \
-  --output-dir outputs/no_proxy_baseline \
-  --method-name no_proxy_baseline \
-  --no-enable-cmpt \
+  --output-dir outputs/cmpt_no_align \
+  --method-name cmpt_no_align \
+  --enable-cmpt \
+  --alignment-weight 0.0 \
+  --missing-dropout 0.67 \
   --epochs "${EPOCHS:-24}" \
   --seed 0

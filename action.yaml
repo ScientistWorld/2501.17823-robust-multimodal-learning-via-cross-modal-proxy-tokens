@@ -1,8 +1,8 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: done
+action: submit
 gpus: 1
-test: false
-milestone: core_claim
-notes: "Core claim reproduced on a scaled paired-token benchmark. CMPT improves missing-modality accuracy from 27.45% to 75.68% while preserving complete-modality accuracy around 98%; environment and evaluator are packaged."
+test: true
+milestone: method_runs
+notes: "Audit fixed reference.json to use paper-reported UPMC Food-101 alignment ablation. Smoke rerun trains cmpt_no_align (lambda=0.0) and cmpt (lambda=0.2), evaluates saved predictions, and validates the corrected scoring contract."
