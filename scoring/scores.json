@@ -3,30 +3,30 @@
     "synthetic_missing_modality": {
       "results": {
         "no_proxy_baseline": {
-          "missing_avg_accuracy": 100.0,
-          "image_missing_accuracy": 100.0,
-          "text_missing_accuracy": 100.0,
-          "trainable_params_M": 0.002696
+          "missing_avg_accuracy": 27.447916666666664,
+          "image_missing_accuracy": 27.604166666666668,
+          "text_missing_accuracy": 27.291666666666664,
+          "trainable_params_M": 0.001616
         },
         "cmpt": {
-          "missing_avg_accuracy": 100.0,
-          "image_missing_accuracy": 100.0,
-          "text_missing_accuracy": 100.0,
-          "trainable_params_M": 0.002696
+          "missing_avg_accuracy": 75.67708333333333,
+          "image_missing_accuracy": 75.20833333333333,
+          "text_missing_accuracy": 76.14583333333333,
+          "trainable_params_M": 0.001616
         }
       }
     },
     "synthetic_complete_modality": {
       "results": {
         "no_proxy_baseline": {
-          "complete_accuracy": 100.0,
-          "complete_macro_f1": 100.0,
-          "trainable_params_M": 0.002696
+          "complete_accuracy": 97.91666666666666,
+          "complete_macro_f1": 97.95086788800566,
+          "trainable_params_M": 0.001616
         },
         "cmpt": {
-          "complete_accuracy": 100.0,
-          "complete_macro_f1": 100.0,
-          "trainable_params_M": 0.002696
+          "complete_accuracy": 98.22916666666667,
+          "complete_macro_f1": 98.18912194785172,
+          "trainable_params_M": 0.001616
         }
       }
     }
