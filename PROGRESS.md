@@ -9,6 +9,7 @@
 - `python validate.py --reference-only` passes.
 - First compute job completed successfully: `scripts/reproduce.sh` trained the no-proxy baseline and CMPT method, wrote predictions and `scoring/scores.json`, and passed `python validate.py --compare`.
 - Revised the synthetic generator after the first job showed the initial benchmark was not discriminative. The new generator uses two latent factors with asymmetric direct/shadow evidence so a complete-input classifier can solve the task while missing-modality robustness requires recovering a proxy for the absent view.
+- Second compute job completed successfully on the revised benchmark and supports the core claim.
 
 ## Results
 
@@ -16,18 +17,23 @@
   - No-proxy baseline: 100.0% complete accuracy, 100.0% average missing-modality accuracy.
   - CMPT: 100.0% complete accuracy, 100.0% average missing-modality accuracy.
 - Assessment: the method runs, but the result is not a valid core-claim reproduction because the baseline has no missing-modality degradation.
+- Revised paired-factor benchmark:
+  - No-proxy baseline: 97.92% complete accuracy, 97.95% complete macro F1, 27.45% average missing-modality accuracy.
+  - CMPT: 98.23% complete accuracy, 98.19% complete macro F1, 75.68% average missing-modality accuracy.
+  - Missing-modality gain: +48.23 percentage points for CMPT over the no-proxy baseline.
+- Assessment: this supports the central claim at scaled size: CMPT improves robustness when a modality is absent without degrading complete-input classification.
 
 ## Remaining
 
-- Run the revised benchmark and compare CMPT against the no-proxy baseline.
-- If CMPT improves missing-modality accuracy while maintaining complete-input accuracy, update the milestone to `core_claim`.
-- If the baseline is still too strong, further adjust data difficulty without changing the CMPT algorithm.
+- Higher milestones would require reproducing more of the paper's original benchmark matrix on UPMC Food-101, MM-IMDb, KS, AVE, and CREMA-D or adding more scaled settings.
+- The current environment is ready as a reusable gym for future agents to improve missing-modality robustness under the same evaluation contract.
 
 ## Issues
 
 - The original datasets are large external corpora and are not bundled with the authors' repository.
 - The login-node Python lacks NumPy, so data generation is deferred to the compute container after `environment/setup.sh` installs dependencies.
 - The first synthetic benchmark was too easy because each individual modality was linearly separable.
+- The original multimodal datasets were not downloaded in this reproduction; the completed claim is based on a documented scaled substitute.
 
 ## Deviations from Paper
 
