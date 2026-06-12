@@ -2,8 +2,8 @@
 # Once you set action to 'done', STOP immediately.
 # Do NOT sleep, poll, or wait. The system reads this file
 # only after your turn ends.
-action: pending
+action: done
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: ""
+notes: "Improvements: added missing-modality macro-F1, worst-direction accuracy, and direction-gap metrics to train/test split evaluators; added metric descriptions in reference.json; checked script targets and score stubs. Notes: legacy unsplit evaluate.sh still uses the older metric set and is flagged in DESIGN_NOTES.md."

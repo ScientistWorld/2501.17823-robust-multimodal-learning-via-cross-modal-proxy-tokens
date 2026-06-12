@@ -5,10 +5,13 @@
       "weight": 0.7,
       "primary_metric": "missing_avg_accuracy",
       "metrics": {
-        "missing_avg_accuracy": {"higher_is_better": true, "coefficient": 1.0},
-        "image_missing_accuracy": {"higher_is_better": true, "coefficient": 0.5},
-        "text_missing_accuracy": {"higher_is_better": true, "coefficient": 0.5},
-        "trainable_params_M": {"higher_is_better": false, "coefficient": -0.2}
+        "missing_avg_accuracy": {"higher_is_better": true, "coefficient": 1.0, "description": "Average classification accuracy across the two single-modality-available inference settings."},
+        "missing_avg_macro_f1": {"higher_is_better": true, "coefficient": 0.4, "description": "Average macro-F1 across missing-image and missing-text settings to catch class-distribution shortcuts."},
+        "missing_min_accuracy": {"higher_is_better": true, "coefficient": 0.4, "description": "Lower of the two missing-modality accuracies, rewarding methods that handle both missing directions."},
+        "missing_direction_gap": {"higher_is_better": false, "coefficient": -0.3, "description": "Absolute accuracy gap between missing-image and missing-text settings, penalizing one-direction overfitting."},
+        "image_missing_accuracy": {"higher_is_better": true, "coefficient": 0.3, "description": "Accuracy when the image modality is absent and text remains available."},
+        "text_missing_accuracy": {"higher_is_better": true, "coefficient": 0.3, "description": "Accuracy when the text modality is absent and image remains available."},
+        "trainable_params_M": {"higher_is_better": false, "coefficient": -0.2, "description": "Trainable parameter count in millions, enforcing the paper's parameter-efficiency constraint."}
       },
       "results": {
         "cmpt_no_align": {
@@ -60,9 +63,9 @@
       "weight": 0.3,
       "primary_metric": "complete_accuracy",
       "metrics": {
-        "complete_accuracy": {"higher_is_better": true, "coefficient": 1.0},
-        "complete_macro_f1": {"higher_is_better": true, "coefficient": 0.5},
-        "trainable_params_M": {"higher_is_better": false, "coefficient": -0.2}
+        "complete_accuracy": {"higher_is_better": true, "coefficient": 1.0, "description": "Classification accuracy when both modalities are present."},
+        "complete_macro_f1": {"higher_is_better": true, "coefficient": 0.5, "description": "Macro-F1 when both modalities are present, guarding against class-distribution shortcuts."},
+        "trainable_params_M": {"higher_is_better": false, "coefficient": -0.2, "description": "Trainable parameter count in millions, enforcing the paper's parameter-efficiency constraint."}
       },
       "results": {
         "cmpt_no_align": {
