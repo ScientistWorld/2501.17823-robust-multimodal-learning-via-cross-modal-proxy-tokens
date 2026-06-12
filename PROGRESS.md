@@ -4,6 +4,7 @@
 
 - Read the paper and cloned the official CMPT repository into `method/Cross-Modal-Proxy-Tokens`.
 - Implemented a compact reproduction in `method/cmpt_repro` with the paper's actual computation: per-modality CMPTs, rank-1 LoRA attention adapters, alignment loss, missing-modality gating, and additive fusion.
+- Updated the compact reproduction after integrity review so simulated missing modalities are replaced by zero placeholders before encoding, and the alignment loss is computed without detached CLS targets on complete-modality samples.
 - Added a deterministic paired-modality benchmark generator in `data/generate_synthetic_cmpt.py`.
 - Added an evaluator in `eval/evaluate_predictions.py` that scores saved predictions without importing `method/`.
 - Audited the scoring setup and replaced the synthetic-only reference baseline with the paper-reported UPMC Food-101 alignment-loss ablation: CMPT with `lambda = 0.0` versus CMPT with `lambda = 0.2`.
@@ -43,7 +44,7 @@
 
 ## Current Milestone
 
-- `core_claim_plus`
+- `method_runs` pending the next regenerated compute job. The previous corrected sweep supported `core_claim_plus`, but the implementation has since been changed to more closely follow the paper's placeholder and alignment procedure, so the claim must be re-established from fresh artifacts.
 
 ## Remaining
 
@@ -58,6 +59,7 @@
 - The original multimodal datasets were not downloaded in this reproduction; the completed claim is based on a documented scaled substitute.
 - Audit found that the prior `reference.json` used synthetic calibrated numbers instead of paper-reported numbers. This has been fixed by using the paper's UPMC Food-101 alignment ablation as the reference comparison.
 - The scaled model has far fewer trainable parameters than the paper's CLIP/BERT setting; this is documented as a model-scale deviation, not an algorithmic change.
+- The current source has changed after the last successful job; scores must be regenerated before claiming `core_claim` or above again.
 
 ## Deviations from Paper
 

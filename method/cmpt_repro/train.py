@@ -37,6 +37,15 @@ def sample_missing(batch_size: int, device: torch.device, p: float) -> torch.Ten
     return missing
 
 
+def apply_placeholders(a: torch.Tensor, b: torch.Tensor, missing: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    """Use the paper's placeholder convention before encoding missing inputs."""
+    a = a.clone()
+    b = b.clone()
+    a[missing == 1] = 0.0
+    b[missing == 2] = 0.0
+    return a, b
+
+
 @torch.no_grad()
 def predict(model: CMPTClassifier, loader: DataLoader, device: torch.device, missing_code: int) -> tuple[np.ndarray, np.ndarray]:
     model.eval()
@@ -46,6 +55,7 @@ def predict(model: CMPTClassifier, loader: DataLoader, device: torch.device, mis
         a = a.to(device)
         b = b.to(device)
         missing = torch.full((a.shape[0],), missing_code, dtype=torch.long, device=device)
+        a, b = apply_placeholders(a, b, missing)
         logits, _, _ = model(a, b, missing)
         preds.append(logits.argmax(dim=1).cpu().numpy())
         labels.append(y.numpy())
@@ -90,6 +100,7 @@ def main() -> None:
             b = b.to(device)
             y = y.to(device)
             missing = sample_missing(a.shape[0], device, args.missing_dropout if args.enable_cmpt else 0.0)
+            a, b = apply_placeholders(a, b, missing)
             optimizer.zero_grad(set_to_none=True)
             logits, align, _ = model(a, b, missing)
             loss = criterion(logits, y)

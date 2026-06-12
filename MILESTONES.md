@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: core_claim_plus**
+**Current: method_runs**
 
 ## Progress Log
 
@@ -26,3 +26,8 @@
 - Completed final verification for gym readiness.
 - Fixed method-agnostic documentation, generic experiment names, stale derived scoring metrics, and tracking for the small benchmark data file.
 - `python validate.py --compare` passed after verification fixes.
+
+### [2026-06-12 17:28] - method_runs
+- Integrity audit found the prior scaled run did not explicitly apply missing-modality placeholders before encoding and detached the alignment targets.
+- Updated the compact CMPT implementation to compute alignment only on complete-modality samples, keep alignment gradients through both CLS targets, and zero placeholder tokens for missing modalities.
+- Changed `scripts/run.sh` to regenerate prediction artifacts from scratch before evaluation; a new compute job is required before restoring `core_claim`.

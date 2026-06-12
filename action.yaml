@@ -1,6 +1,6 @@
 # The system reads this file after the turn ends.
-action: done
-gpus: 0
-test: false
-milestone: core_claim_plus
-notes: "Final verification passed; workspace is ready as a core_claim_plus scaled missing-modality gym."
+action: submit
+gpus: 1
+test: true
+milestone: method_runs
+notes: "Regenerate the CMPT scaled benchmark from scratch after fixing placeholder encoding and alignment-gradient fidelity."

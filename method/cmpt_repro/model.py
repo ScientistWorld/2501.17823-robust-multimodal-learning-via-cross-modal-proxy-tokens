@@ -114,7 +114,11 @@ class CMPTClassifier(nn.Module):
             fused[a_missing] = cls_b[a_missing]
             fused[b_missing] = cls_a[b_missing]
         logits = self.classifier(fused)
-        align = F.mse_loss(cmpt_a, cls_b.detach()) + F.mse_loss(cmpt_b, cls_a.detach())
+        complete = missing == 0
+        if self.enable_cmpt and complete.any():
+            align = F.mse_loss(cmpt_a[complete], cls_b[complete]) + F.mse_loss(cmpt_b[complete], cls_a[complete])
+        else:
+            align = logits.new_zeros(())
         return logits, align, {"cls_a": cls_a, "cls_b": cls_b, "cmpt_a": cmpt_a, "cmpt_b": cmpt_b}
 
 
