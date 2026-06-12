@@ -1,7 +1,7 @@
 {
   "experiments": {
     "synthetic_missing_modality": {
-      "description": "Scaled missing-modality classification benchmark mirroring the paper's robustness claim.",
+      "description": "Scaled missing-modality classification benchmark mirroring the paper's robustness claim; baseline reference is calibrated for this synthetic gym.",
       "weight": 0.7,
       "primary_metric": "missing_avg_accuracy",
       "metrics": {
@@ -13,10 +13,10 @@
       "results": {
         "no_proxy_baseline": {
           "type": "baseline",
-          "missing_avg_accuracy": 55.0,
-          "image_missing_accuracy": 55.0,
-          "text_missing_accuracy": 55.0,
-          "trainable_params_M": 0.05
+          "missing_avg_accuracy": 27.45,
+          "image_missing_accuracy": 27.60,
+          "text_missing_accuracy": 27.29,
+          "trainable_params_M": 0.001616
         },
         "cmpt": {
           "type": "proposed",
@@ -28,7 +28,7 @@
       }
     },
     "synthetic_complete_modality": {
-      "description": "Complete-modality classification benchmark checking that robustness does not destroy full-input performance.",
+      "description": "Complete-modality classification benchmark checking that robustness does not destroy full-input performance; baseline reference is calibrated for this synthetic gym.",
       "weight": 0.3,
       "primary_metric": "complete_accuracy",
       "metrics": {
@@ -39,9 +39,9 @@
       "results": {
         "no_proxy_baseline": {
           "type": "baseline",
-          "complete_accuracy": 85.0,
-          "complete_macro_f1": 85.0,
-          "trainable_params_M": 0.05
+          "complete_accuracy": 97.92,
+          "complete_macro_f1": 97.95,
+          "trainable_params_M": 0.001616
         },
         "cmpt": {
           "type": "proposed",
