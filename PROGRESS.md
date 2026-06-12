@@ -13,6 +13,8 @@
 - Second compute job completed successfully on the revised benchmark and supports the core claim.
 - Continuation audit job completed successfully after replacing the synthetic-only reference with the paper-reported UPMC Food-101 alignment ablation. `python validate.py --compare` passes on the corrected scoring contract.
 - Expanded the scoring contract from the two-point alignment ablation to the full UPMC Food-101 Table 5 alignment-weight sweep (`lambda = 0.0, 0.1, 0.2, 0.3, 0.4, 0.5`) and corrected the missing-modality direction names so `image_missing_accuracy` means image is absent and `text_missing_accuracy` means text is absent.
+- Continuation audit restored `core_claim`: the compact implementation preserves the CMPT algorithmic steps, evaluation reads saved predictions without importing `method/`, and the current two-method scores are generated artifacts rather than paper-copy values.
+- Added `baseline/README.md` to make the no-alignment baseline deliverable explicit; the runnable baseline remains `scripts/baseline.sh`.
 
 ## Results
 
@@ -29,7 +31,7 @@
   - CMPT without alignment (`lambda = 0.0`): 98.65% complete accuracy, 98.67% complete macro F1, 73.33% average missing-modality accuracy.
   - CMPT with alignment (`lambda = 0.2`): 98.23% complete accuracy, 98.19% complete macro F1, 75.68% average missing-modality accuracy.
   - Missing-modality gain from alignment: +2.34 percentage points, with complete-modality performance still near 98%.
-- A follow-up job is queued to regenerate scores for all six alignment weights under the expanded contract.
+- The expanded six-weight alignment sweep has been prepared but its results are not yet present in `scores.json`; a follow-up job is being resubmitted.
 
 ## Current Milestone
 

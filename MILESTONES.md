@@ -12,3 +12,7 @@
 ### [2026-06-12 16:48] - core_claim
 - Expanded the reference contract to the full UPMC Food-101 Table 5 alignment-weight sweep and corrected image/text missing-direction naming.
 - Prepared a follow-up compute job to run the additional alignment weights before considering `core_claim_plus`.
+
+### [2026-06-12 17:04] - core_claim
+- Continued from the reset audit state and restored `core_claim` after verifying the implementation is the actual CMPT algorithm, evaluation is independent of `method/`, and existing scores come from saved predictions.
+- Found that the expanded alignment-sweep results were not yet present in `scores.json`; prepared a resubmission to generate them.
