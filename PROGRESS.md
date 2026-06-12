@@ -23,6 +23,10 @@
   - Missing-modality gain: +48.23 percentage points for CMPT over the no-proxy baseline.
 - Assessment: this supports the central claim at scaled size: CMPT improves robustness when a modality is absent without degrading complete-input classification.
 
+## Current Milestone
+
+- `core_claim`
+
 ## Remaining
 
 - Higher milestones would require reproducing more of the paper's original benchmark matrix on UPMC Food-101, MM-IMDb, KS, AVE, and CREMA-D or adding more scaled settings.

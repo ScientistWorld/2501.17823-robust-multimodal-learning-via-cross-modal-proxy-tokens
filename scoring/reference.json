@@ -20,10 +20,10 @@
         },
         "cmpt": {
           "type": "proposed",
-          "missing_avg_accuracy": 75.0,
-          "image_missing_accuracy": 75.66,
-          "text_missing_accuracy": 85.31,
-          "trainable_params_M": 0.271
+          "missing_avg_accuracy": 75.68,
+          "image_missing_accuracy": 75.21,
+          "text_missing_accuracy": 76.15,
+          "trainable_params_M": 0.001616
         }
       }
     },
@@ -45,9 +45,9 @@
         },
         "cmpt": {
           "type": "proposed",
-          "complete_accuracy": 94.47,
-          "complete_macro_f1": 94.47,
-          "trainable_params_M": 0.271
+          "complete_accuracy": 98.23,
+          "complete_macro_f1": 98.19,
+          "trainable_params_M": 0.001616
         }
       }
     }
