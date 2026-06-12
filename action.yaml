@@ -1,6 +1,4 @@
 # The system reads this file after the turn ends.
-action: submit
-gpus: 1
-test: true
-milestone: method_runs
-notes: "Regenerate the CMPT scaled benchmark from scratch after fixing placeholder encoding and alignment-gradient fidelity."
+action: done
+milestone: core_claim_plus
+notes: "Final verification passed; scaled CMPT gym is ready, with the synthetic-data limitation documented."

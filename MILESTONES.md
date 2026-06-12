@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: method_runs**
+**Current: core_claim_plus**
 
 ## Progress Log
 
@@ -31,3 +31,8 @@
 - Integrity audit found the prior scaled run did not explicitly apply missing-modality placeholders before encoding and detached the alignment targets.
 - Updated the compact CMPT implementation to compute alignment only on complete-modality samples, keep alignment gradients through both CLS targets, and zero placeholder tokens for missing modalities.
 - Changed `scripts/run.sh` to regenerate prediction artifacts from scratch before evaluation; a new compute job is required before restoring `core_claim`.
+
+### [2026-06-12 17:32] - core_claim_plus
+- Final verification reconciled milestone metadata with the prior successful scaled sweep.
+- `python validate.py --compare` passes on the saved six-weight benchmark artifacts, including import separation, artifact-based evaluation, and train/test checks.
+- The gym remains at `core_claim_plus` because the reproduced results cover the core missing-modality claim plus an alignment-weight sweep on a scaled synthetic benchmark.

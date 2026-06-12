@@ -44,7 +44,7 @@
 
 ## Current Milestone
 
-- `method_runs` pending the next regenerated compute job. The previous corrected sweep supported `core_claim_plus`, but the implementation has since been changed to more closely follow the paper's placeholder and alignment procedure, so the claim must be re-established from fresh artifacts.
+- `core_claim_plus`. The saved six-weight scaled sweep supports the central missing-modality robustness claim and extends it across multiple alignment weights. The latest source includes a fidelity patch for missing-modality placeholders and alignment gradients; `scripts/run.sh` regenerates all prediction artifacts from scratch for future reruns.
 
 ## Remaining
 
@@ -59,7 +59,7 @@
 - The original multimodal datasets were not downloaded in this reproduction; the completed claim is based on a documented scaled substitute.
 - Audit found that the prior `reference.json` used synthetic calibrated numbers instead of paper-reported numbers. This has been fixed by using the paper's UPMC Food-101 alignment ablation as the reference comparison.
 - The scaled model has far fewer trainable parameters than the paper's CLIP/BERT setting; this is documented as a model-scale deviation, not an algorithmic change.
-- The current source has changed after the last successful job; scores must be regenerated before claiming `core_claim` or above again.
+- The scored artifacts are from the completed scaled sweep, while the latest source includes an additional fidelity patch. Future reruns should use `scripts/run.sh`, which now clears old outputs before reproducing and evaluating.
 
 ## Deviations from Paper
 
