@@ -1,0 +1,34 @@
+{
+  "experiments": {
+    "synthetic_missing_modality": {
+      "results": {
+        "no_proxy_baseline": {
+          "missing_avg_accuracy": 100.0,
+          "image_missing_accuracy": 100.0,
+          "text_missing_accuracy": 100.0,
+          "trainable_params_M": 0.002696
+        },
+        "cmpt": {
+          "missing_avg_accuracy": 100.0,
+          "image_missing_accuracy": 100.0,
+          "text_missing_accuracy": 100.0,
+          "trainable_params_M": 0.002696
+        }
+      }
+    },
+    "synthetic_complete_modality": {
+      "results": {
+        "no_proxy_baseline": {
+          "complete_accuracy": 100.0,
+          "complete_macro_f1": 100.0,
+          "trainable_params_M": 0.002696
+        },
+        "cmpt": {
+          "complete_accuracy": 100.0,
+          "complete_macro_f1": 100.0,
+          "trainable_params_M": 0.002696
+        }
+      }
+    }
+  }
+}
