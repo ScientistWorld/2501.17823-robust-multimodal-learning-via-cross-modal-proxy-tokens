@@ -155,6 +155,34 @@ Run `scripts/reproduce.sh` to train the baseline and proposed method, then run `
 
 </details>
 
+### Iteration 4: gpt-5.5 (designer_stage_1)
+- **Milestone**: `core_claim_plus` | **Status**: done
+- **Working time**: 4m | **GPU**: 0.0h
+- **Jobs**: 4 total (4 completed, 0 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-06-12 16:48] - core_claim
+- Completed a scaled CMPT reproduction on a paired-token benchmark.
+- The implemented method preserves the paper's core computation: CMPT tokens, rank-1 LoRA attention adapters, alignment loss, missing-modality gating, and additive fusion.
+- Prior completed jobs showed CMPT improves missing-modality accuracy over the no-alignment baseline while preserving high complete-modality accuracy.
+
+### [2026-06-12 16:48] - core_claim
+- Expanded the reference contract to the full UPMC Food-101 Table 5 alignment-weight sweep and corrected image/text missing-direction naming.
+- Prepared a follow-up compute job to run the additional alignment weights before considering `core_claim_plus`.
+
+### [2026-06-12 17:04] - core_claim
+- Continued from the reset audit state and restored `core_claim` after verifying the implementation is the actual CMPT algorithm, evaluation is independent of `method/`, and existing scores come from saved predictions.
+- Found that the expanded alignment-sweep results were not yet present in `scores.json`; prepared a resubmission to generate them.
+
+### [2026-06-12 17:05] - core_claim_plus
+- Job `1d2fd051-536` completed the full scaled alignment-weight sweep for `lambda = 0.0, 0.1, 0.2, 0.3, 0.4, 0.5`.
+- Every positive alignment weight improved average missing-modality accuracy over the no-alignment CMPT baseline while preserving high complete-input accuracy.
+- `python validate.py --compare` passed, including import separation and evaluator-output checks.
+
+</details>
+
 
 ---
 
