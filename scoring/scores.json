@@ -1,11 +1,11 @@
 {
   "experiments": {
-    "synthetic_missing_modality": {
+    "upmc_food101_alignment_ablation_missing_scaled": {
       "results": {
-        "no_proxy_baseline": {
-          "missing_avg_accuracy": 27.447916666666664,
-          "image_missing_accuracy": 27.604166666666668,
-          "text_missing_accuracy": 27.291666666666664,
+        "cmpt_no_align": {
+          "missing_avg_accuracy": 73.33333333333334,
+          "image_missing_accuracy": 71.66666666666667,
+          "text_missing_accuracy": 75.0,
           "trainable_params_M": 0.001616
         },
         "cmpt": {
@@ -16,11 +16,11 @@
         }
       }
     },
-    "synthetic_complete_modality": {
+    "upmc_food101_alignment_ablation_complete_scaled": {
       "results": {
-        "no_proxy_baseline": {
-          "complete_accuracy": 97.91666666666666,
-          "complete_macro_f1": 97.95086788800566,
+        "cmpt_no_align": {
+          "complete_accuracy": 98.64583333333333,
+          "complete_macro_f1": 98.66758745113682,
           "trainable_params_M": 0.001616
         },
         "cmpt": {
