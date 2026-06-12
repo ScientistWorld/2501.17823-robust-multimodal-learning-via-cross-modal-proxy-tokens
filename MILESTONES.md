@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: core_claim**
+**Current: core_claim_plus**
 
 ## Progress Log
 
@@ -16,3 +16,8 @@
 ### [2026-06-12 17:04] - core_claim
 - Continued from the reset audit state and restored `core_claim` after verifying the implementation is the actual CMPT algorithm, evaluation is independent of `method/`, and existing scores come from saved predictions.
 - Found that the expanded alignment-sweep results were not yet present in `scores.json`; prepared a resubmission to generate them.
+
+### [2026-06-12 17:05] - core_claim_plus
+- Job `1d2fd051-536` completed the full scaled alignment-weight sweep for `lambda = 0.0, 0.1, 0.2, 0.3, 0.4, 0.5`.
+- Every positive alignment weight improved average missing-modality accuracy over the no-alignment CMPT baseline while preserving high complete-input accuracy.
+- `python validate.py --compare` passed, including import separation and evaluator-output checks.

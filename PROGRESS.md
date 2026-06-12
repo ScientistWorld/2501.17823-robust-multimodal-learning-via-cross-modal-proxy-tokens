@@ -15,6 +15,7 @@
 - Expanded the scoring contract from the two-point alignment ablation to the full UPMC Food-101 Table 5 alignment-weight sweep (`lambda = 0.0, 0.1, 0.2, 0.3, 0.4, 0.5`) and corrected the missing-modality direction names so `image_missing_accuracy` means image is absent and `text_missing_accuracy` means text is absent.
 - Continuation audit restored `core_claim`: the compact implementation preserves the CMPT algorithmic steps, evaluation reads saved predictions without importing `method/`, and the current two-method scores are generated artifacts rather than paper-copy values.
 - Added `baseline/README.md` to make the no-alignment baseline deliverable explicit; the runnable baseline remains `scripts/baseline.sh`.
+- Job `1d2fd051-536` completed the expanded six-weight alignment sweep and refreshed `scoring/scores.json`; `python validate.py --compare` passed.
 
 ## Results
 
@@ -31,16 +32,23 @@
   - CMPT without alignment (`lambda = 0.0`): 98.65% complete accuracy, 98.67% complete macro F1, 73.33% average missing-modality accuracy.
   - CMPT with alignment (`lambda = 0.2`): 98.23% complete accuracy, 98.19% complete macro F1, 75.68% average missing-modality accuracy.
   - Missing-modality gain from alignment: +2.34 percentage points, with complete-modality performance still near 98%.
-- The expanded six-weight alignment sweep has been prepared but its results are not yet present in `scores.json`; a follow-up job is being resubmitted.
+- Expanded six-weight alignment sweep on the scaled benchmark:
+  - `lambda = 0.0` (`cmpt_no_align`): 73.33% average missing-modality accuracy, 98.65% complete accuracy.
+  - `lambda = 0.1` (`cmpt_lam01`): 75.26% average missing-modality accuracy, 98.75% complete accuracy.
+  - `lambda = 0.2` (`cmpt`): 75.68% average missing-modality accuracy, 98.23% complete accuracy.
+  - `lambda = 0.3` (`cmpt_lam03`): 75.05% average missing-modality accuracy, 98.12% complete accuracy.
+  - `lambda = 0.4` (`cmpt_lam04`): 76.04% average missing-modality accuracy, 98.02% complete accuracy.
+  - `lambda = 0.5` (`cmpt_lam05`): 75.05% average missing-modality accuracy, 97.60% complete accuracy.
+- Assessment: all positive alignment weights improve missing-modality accuracy over the `lambda = 0.0` baseline on this scaled benchmark, while complete-input accuracy remains high. This extends the core claim beyond the minimum two-point comparison.
 
 ## Current Milestone
 
-- `core_claim`
+- `core_claim_plus`
 
 ## Remaining
 
 - Higher milestones would require reproducing more of the paper's original benchmark matrix on UPMC Food-101, MM-IMDb, KS, AVE, and CREMA-D or adding more scaled settings.
-- The immediate next step is the submitted alignment-sweep job; if the additional weights run and score successfully, the workspace can claim `core_claim_plus`.
+- The packaged environment is usable for future agents to optimize the same scaled missing-modality robustness targets under the documented constraints.
 
 ## Issues
 
