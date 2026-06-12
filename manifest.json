@@ -1,0 +1,130 @@
+{
+  "paper": {
+    "arxiv_id": "2501.17823",
+    "title": "Robust Multimodal Learning via Cross-Modal Proxy Tokens",
+    "date": null,
+    "topics": null
+  },
+  "reproduction": {
+    "milestone": "core_claim",
+    "status": "done",
+    "error": null,
+    "scaffold": "codex",
+    "model": "gpt-5.5",
+    "profile": "gpt-5.5-medium",
+    "effort": "medium",
+    "gpu_hours_used": 0.033,
+    "current_iteration_gpu_budget": 30,
+    "current_iteration_gpu_hours_used": 0.033,
+    "total_gpu_hours_used": 0.033,
+    "current_iteration_cpu_hours_used": 0.033,
+    "total_cpu_hours_used": 0.033,
+    "gpu_budget": 30,
+    "duration_sec": 1177.1,
+    "cost_usd": null,
+    "input_tokens": 3211160,
+    "output_tokens": 30259,
+    "cached_input_tokens": 3034624,
+    "cache_creation_tokens": null,
+    "reasoning_tokens": 0,
+    "total_input_tokens": 3211160,
+    "num_turns": 91,
+    "duration_api_ms": null,
+    "num_runs": 1,
+    "iteration_count": 0,
+    "workflow": "standard",
+    "workflow_step": 0,
+    "total_gpu_jobs": 2,
+    "time_breakdown": {
+      "working": 697.0580332279205,
+      "building": 6.002626419067383,
+      "installing": 204.33910083770752,
+      "waiting": 167.47886753082275
+    }
+  },
+  "agents": [
+    {
+      "scaffold": "codex",
+      "model": "gpt-5.5",
+      "profile": "gpt-5.5-medium",
+      "effort": "medium",
+      "role": "reproducer",
+      "is_iteration": false,
+      "iteration": 1,
+      "workflow": "standard",
+      "workflow_step": 0,
+      "started_at": 1781281079.6714635,
+      "finished_at": 1781282256.754774,
+      "duration_sec": 1177.1,
+      "blocked_sec": 0.0,
+      "status": "done",
+      "error": null,
+      "milestone": "core_claim",
+      "gpu_budget": 30,
+      "gpu_hours_used": 0.033,
+      "total_gpu_hours_used": 0.033,
+      "cpu_hours_used": 0.033,
+      "time_breakdown": {
+        "working": 697.0580332279205,
+        "building": 6.002626419067383,
+        "installing": 204.33910083770752,
+        "waiting": 167.47886753082275
+      },
+      "cost_usd": null,
+      "input_tokens": 3211160,
+      "output_tokens": 30259,
+      "cached_input_tokens": 3034624,
+      "cache_creation_tokens": null,
+      "reasoning_tokens": 0,
+      "total_input_tokens": 3211160,
+      "num_turns": 91,
+      "duration_api_ms": null,
+      "tool_uses": {
+        "shell": 80,
+        "file_edit": 11
+      },
+      "gpu_jobs": [
+        {
+          "run_id": "b7fc50d3-231",
+          "command": "bash /home/user/scripts/run.sh",
+          "num_gpus": 1,
+          "num_cpus": 1,
+          "resource": "ailab-2",
+          "hive_job_id": "9d1a8dbe",
+          "status": "completed",
+          "returncode": 0,
+          "duration_sec": 60.1,
+          "submitted_at": 1781281769.0791476,
+          "started_at": 1781281808.3682697,
+          "completed_at": 1781281868.435205
+        },
+        {
+          "run_id": "e7385202-dc2",
+          "command": "bash /home/user/scripts/run.sh",
+          "num_gpus": 1,
+          "num_cpus": 1,
+          "resource": "pli-2",
+          "hive_job_id": "21debcc1",
+          "status": "completed",
+          "returncode": 0,
+          "duration_sec": 60.0,
+          "submitted_at": 1781282092.5670462,
+          "started_at": 1781282108.6818576,
+          "completed_at": 1781282168.702503
+        }
+      ],
+      "progress_log": "### [2026-06-12 16:45] - none\n- Read the paper and identified the CMPT algorithm: proxy tokens, LoRA-adapted frozen encoders, alignment loss, gating, and additive fusion.\n- Cloned the official author repository and added a compact reproduction implementation plus evaluation scripts.\n- Prepared the first compute job; no method run has completed yet.\n\n### [2026-06-12 17:05] - method_runs\n- First GPU smoke job completed successfully.\n- The compact CMPT implementation trained end to end, saved predictions, wrote `scoring/scores.json`, and passed `python validate.py --compare`.\n- The benchmark was too easy: both CMPT and the no-proxy baseline reached 100% under missing modalities, so this does not yet support the core robustness claim.\n\n### [2026-06-12 17:15] - core_claim\n- Revised paired-factor benchmark completed successfully.\n- CMPT improved average missing-modality accuracy from 27.45% for the no-proxy baseline to 75.68%.\n- Complete-input accuracy remained high: 97.92% for the no-proxy baseline and 98.23% for CMPT.\n- This supports the paper's central claim on a scaled benchmark: learned cross-modal proxy tokens recover missing-modality information while preserving complete-modality performance."
+    }
+  ],
+  "components": {
+    "has_container": true,
+    "has_method_code": true,
+    "has_evaluation": true,
+    "has_download_script": true,
+    "has_reproduce_script": true,
+    "has_method_script": true,
+    "has_baseline": true,
+    "has_reference": true,
+    "has_data": true
+  }
+}

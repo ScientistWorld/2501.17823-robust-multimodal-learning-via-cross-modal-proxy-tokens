@@ -32,4 +32,4 @@
 - This supports the paper's central claim on a scaled benchmark: learned cross-modal proxy tokens recover missing-modality information while preserving complete-modality performance.
 
 ## Stop Justification
-- Stopping at `core_claim`: the reusable environment is packaged, validated, and demonstrates the central missing-modality robustness claim on a scaled benchmark. Remaining work would be broader dataset-scale reproduction of the paper's full benchmark matrix.
+- Completed at milestone `core_claim`.
