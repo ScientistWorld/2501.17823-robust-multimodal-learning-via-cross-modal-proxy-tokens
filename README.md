@@ -55,13 +55,13 @@ The primary claim is that CMPTs improve robustness to missing modalities during 
 
 ## Metrics
 
-The image-text paper experiments report classification accuracy for UPMC Food-101 and macro/micro F1 for MM-IMDb. This packaged reproduction uses a scaled paired-token benchmark and reports accuracy for complete inputs, accuracy when modality A is missing, accuracy when modality B is missing, the average of the two missing-modality accuracies, macro F1 for complete inputs, and trainable parameter count in millions.
+The original image-text experiments report classification accuracy for UPMC Food-101 and macro/micro F1 for MM-IMDb. This packaged gym uses a scaled paired-token benchmark and reports accuracy for complete inputs, accuracy when modality A is missing, accuracy when modality B is missing, the average of the two missing-modality accuracies, macro F1 for complete inputs, and trainable parameter count in millions.
 
 Higher accuracy and F1 are better. Lower trainable parameter count is better as a constraint metric.
 
 ## Baselines and Targets
 
-The main scored baseline is the paper's alignment-loss ablation, CMPT with `lambda = 0.0`, compared to the proposed CMPT setting `lambda = 0.2`. The target method should improve missing-modality accuracy while preserving complete-modality accuracy. The paper's closest reported reference is UPMC Food-101 Table 5: for `lambda = 0.0`, 73.12% with text missing, 84.31% with image missing, and 93.96% with both modalities; for `lambda = 0.2`, 75.66%, 85.31%, and 94.47%.
+The main scored comparison is between a weak missing-modality reference run and several stronger missing-modality robustness runs on the same benchmark. A successful method should improve single-modality inference accuracy while preserving complete-modality accuracy and keeping the trainable parameter budget small. The paper's closest reported full-scale reference is UPMC Food-101 Table 5, which measures the same missing-image, missing-text, and complete-input scenarios under a small hyperparameter sweep.
 
 ## Evaluation Protocol
 
@@ -264,6 +264,39 @@ Run `scripts/reproduce.sh` to train the baseline and proposed method, then run `
 - Job `1d2fd051-536` completed the full scaled alignment-weight sweep for `lambda = 0.0, 0.1, 0.2, 0.3, 0.4, 0.5`.
 - Every positive alignment weight improved average missing-modality accuracy over the no-alignment CMPT baseline while preserving high complete-input accuracy.
 - `python validate.py --compare` passed, including import separation and evaluator-output checks.
+
+</details>
+
+### Iteration 8: gpt-5.5 (verifier)
+- **Milestone**: `core_claim_plus` | **Status**: done
+- **Working time**: 6m | **GPU**: 0.0h
+- **Jobs**: 5 total (5 completed, 0 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-06-12 16:48] - core_claim
+- Completed a scaled CMPT reproduction on a paired-token benchmark.
+- The implemented method preserves the paper's core computation: CMPT tokens, rank-1 LoRA attention adapters, alignment loss, missing-modality gating, and additive fusion.
+- Prior completed jobs showed CMPT improves missing-modality accuracy over the no-alignment baseline while preserving high complete-modality accuracy.
+
+### [2026-06-12 16:48] - core_claim
+- Expanded the reference contract to the full UPMC Food-101 Table 5 alignment-weight sweep and corrected image/text missing-direction naming.
+- Prepared a follow-up compute job to run the additional alignment weights before considering `core_claim_plus`.
+
+### [2026-06-12 17:04] - core_claim
+- Continued from the reset audit state and restored `core_claim` after verifying the implementation is the actual CMPT algorithm, evaluation is independent of `method/`, and existing scores come from saved predictions.
+- Found that the expanded alignment-sweep results were not yet present in `scores.json`; prepared a resubmission to generate them.
+
+### [2026-06-12 17:05] - core_claim_plus
+- Job `1d2fd051-536` completed the full scaled alignment-weight sweep for `lambda = 0.0, 0.1, 0.2, 0.3, 0.4, 0.5`.
+- Every positive alignment weight improved average missing-modality accuracy over the no-alignment CMPT baseline while preserving high complete-input accuracy.
+- `python validate.py --compare` passed, including import separation and evaluator-output checks.
+
+### [2026-06-12 17:20] - core_claim_plus
+- Completed final verification for gym readiness.
+- Fixed method-agnostic documentation, generic experiment names, stale derived scoring metrics, and tracking for the small benchmark data file.
+- `python validate.py --compare` passed after verification fixes.
 
 </details>
 
