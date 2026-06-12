@@ -1,6 +1,6 @@
 # The system reads this file after the turn ends.
-action: done
+action: submit
 gpus: 0
-test: false
+test: true
 milestone: core_claim_plus
-notes: "Made scripts resolve the repo root from their own path and fixed data/downloads/.gitkeep tracking for fresh-clone reproducibility."
+notes: "CPU test job to regenerate scores after evaluator contract cleanup and run python validate.py --compare inside the packaged environment."

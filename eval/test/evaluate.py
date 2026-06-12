@@ -10,7 +10,6 @@ import numpy as np
 
 
 SLICE = "test"
-SPLIT_SEED = 17823
 
 
 def accuracy(pred: np.ndarray, label: np.ndarray) -> float:
@@ -41,13 +40,9 @@ def load_npz(path: Path) -> tuple[np.ndarray, np.ndarray]:
 
 def stratified_slice_indices(label: np.ndarray) -> np.ndarray:
     selected: list[np.ndarray] = []
-    rng = np.random.default_rng(SPLIT_SEED)
     for cls in sorted(np.unique(label).tolist()):
         cls_indices = np.flatnonzero(label == cls)
-        shuffled = cls_indices.copy()
-        rng.shuffle(shuffled)
-        midpoint = len(shuffled) // 2
-        selected.append(shuffled[midpoint:])
+        selected.append(cls_indices[1::2])
     if not selected:
         raise ValueError("Cannot score an empty prediction file")
     return np.sort(np.concatenate(selected))

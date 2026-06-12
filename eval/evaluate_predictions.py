@@ -25,6 +25,10 @@ def macro_f1(pred: np.ndarray, label: np.ndarray) -> float:
     return float(np.mean(scores) * 100.0)
 
 
+def direction_gap(left: float, right: float) -> float:
+    return float(abs(left - right))
+
+
 def load_npz(path: Path) -> tuple[np.ndarray, np.ndarray]:
     data = np.load(path)
     return data["pred"], data["label"]
@@ -63,10 +67,15 @@ def main() -> None:
         text_pred, text_label = load_npz(Path(pred_files["text_missing"]))
         image_acc = accuracy(image_pred, image_label)
         text_acc = accuracy(text_pred, text_label)
+        image_f1 = macro_f1(image_pred, image_label)
+        text_f1 = macro_f1(text_pred, text_label)
         missing_avg = (image_acc + text_acc) / 2.0
 
         results["upmc_food101_alignment_ablation_missing_scaled"]["results"][method] = {
             "missing_avg_accuracy": missing_avg,
+            "missing_avg_macro_f1": (image_f1 + text_f1) / 2.0,
+            "missing_min_accuracy": min(image_acc, text_acc),
+            "missing_direction_gap": direction_gap(image_acc, text_acc),
             "image_missing_accuracy": image_acc,
             "text_missing_accuracy": text_acc,
             "trainable_params_M": params_m,
