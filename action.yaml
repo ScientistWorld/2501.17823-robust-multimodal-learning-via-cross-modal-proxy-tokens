@@ -1,6 +1,6 @@
 # The system reads this file after the turn ends.
-action: submit
+action: done
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Run split post-hoc scoring: scripts/evaluate_train.sh then scripts/evaluate_test.sh over all saved output manifests."
+notes: "Deterministic stratified complementary half-split over saved predictions; 60 train metric values and 60 test metric values across 2 experiments/6 methods; method sets match, no nulls, missing-modality test averages ~2.6 points above train and complete-modality gap is ~0.6 points; complete task is high but not byte-identical or fully saturated."
