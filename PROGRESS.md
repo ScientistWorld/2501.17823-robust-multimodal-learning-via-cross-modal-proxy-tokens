@@ -2,36 +2,29 @@
 
 ## What Works
 
-<!-- What has been successfully reproduced so far. -->
+- Read the paper and cloned the official CMPT repository into `method/Cross-Modal-Proxy-Tokens`.
+- Implemented a compact reproduction in `method/cmpt_repro` with the paper's actual computation: per-modality CMPTs, rank-1 LoRA attention adapters, alignment loss, missing-modality gating, and additive fusion.
+- Added a deterministic paired-modality benchmark generator in `data/generate_synthetic_cmpt.py`.
+- Added an evaluator in `eval/evaluate_predictions.py` that scores saved predictions without importing `method/`.
+- `python validate.py --reference-only` passes.
 
 ## Results
 
-<!-- Reproduced numbers compared to the paper's reported numbers. -->
+- No reproduced scores yet. The first compute job will train the no-proxy baseline and CMPT reproduction, then write `scoring/scores.json`.
 
 ## Remaining
 
-<!-- What still needs to be done to reach higher milestones. -->
+- Run the first compute job through `scripts/run.sh`.
+- Inspect `scoring/scores.json` and compare CMPT against the baseline.
+- If the CMPT run supports the missing-modality robustness claim, update the milestone to `core_claim`; otherwise tune the scaled benchmark/training without changing the algorithm.
 
 ## Issues
 
-<!-- Blockers, bugs, or difficulties encountered. -->
+- The original datasets are large external corpora and are not bundled with the authors' repository.
+- The login-node Python lacks NumPy, so data generation is deferred to the compute container after `environment/setup.sh` installs dependencies.
 
 ## Deviations from Paper
 
-<!-- Do not edit this section unless you deviated from the paper's original setup.
-     For each deviation, document: what the paper used, what you substituted, and why.
-
-     ACCEPTABLE deviations (data/resource/scale substitutions — milestones still valid):
-       - Replaced a proprietary dataset with a public one
-       - Used a smaller model of the same architecture
-       - Scaled down training (fewer epochs, smaller batch)
-       - Used a different library for the same algorithm
-
-     UNACCEPTABLE deviations (algorithm substitutions — milestones above 'none' are void):
-       - Replaced the paper's algorithm with a fundamentally different one
-       - Wrote a generic model trained to approximate the method's outputs
-         instead of implementing the method's computational steps
-
-     The test: could someone reading your code identify which algorithm from
-     the paper you implemented? If not, you replaced the method. -->
-
+- Data/resource scale: the paper evaluates on UPMC Food-101, MM-IMDb, KS, AVE, and CREMA-D. This first reproduction uses a deterministic synthetic paired-token classification benchmark because the original multimodal datasets are large external downloads and the minimum goal is to verify the algorithmic claim end to end.
+- Model scale: the paper uses CLIP ViT/BERT or AST/ViT pretrained encoders. This reproduction uses smaller frozen transformer encoders with rank-1 LoRA in the same attention projections to keep the first experiment within a quick compute job.
+- Algorithm: CMPTs, rank-1 LoRA adaptation, MSE proxy/class-token alignment, missing-modality gating, and additive fusion are preserved.

@@ -16,4 +16,7 @@
 
 set -e
 
-# uv pip install --system <packages>
+uv pip install --system \
+  numpy==1.26.4 \
+  torch==2.2.2 \
+  scikit-learn==1.4.2

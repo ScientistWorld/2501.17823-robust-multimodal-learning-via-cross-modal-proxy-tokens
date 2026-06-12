@@ -1,15 +1,15 @@
 # Evaluation
 
-How success is measured. Describe only the metrics, targets, and evaluation procedure — do NOT describe the paper's method or how they achieved these results. Think of this as a general evaluation protocal for other scientists trying to solve the same problem, where they should not see this paper's solution.
-
 ## Metrics
 
-<!-- What metrics are used? How are they computed? What does higher/lower mean? -->
+The image-text paper experiments report classification accuracy for UPMC Food-101 and macro/micro F1 for MM-IMDb. This packaged reproduction uses a scaled paired-token benchmark and reports accuracy for complete inputs, accuracy when modality A is missing, accuracy when modality B is missing, the average of the two missing-modality accuracies, macro F1 for complete inputs, and trainable parameter count in millions.
+
+Higher accuracy and F1 are better. Lower trainable parameter count is better as a constraint metric.
 
 ## Baselines and Targets
 
-<!-- What performance levels exist as reference points? Include the paper's reported numbers as targets, and any standard baselines. A scientist agent should know what "good" looks like. -->
+The main baseline is a standard two-modality classifier trained on complete pairs and evaluated with one modality absent. The target method should improve missing-modality accuracy while preserving complete-modality accuracy. The paper's closest reported reference is UPMC Food-101 inference-only missing-modality evaluation: 75.66% with text missing, 85.31% with image missing, and 94.47% with both modalities.
 
 ## Evaluation Protocol
 
-<!-- How should evaluation be run? What data split, what conditions? Any important details about how to compare fairly (e.g., fixed seeds, specific test sets, averaging over runs). -->
+Run `scripts/reproduce.sh` to train the baseline and proposed method, then run `scripts/evaluate.sh`. Evaluation reads saved prediction files under `outputs/*/predictions/` and writes `scoring/scores.json`; it does not import or run code from `method/`.

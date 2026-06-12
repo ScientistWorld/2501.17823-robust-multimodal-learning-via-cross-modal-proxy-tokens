@@ -15,7 +15,10 @@
 
 ## Progress Log
 
-<!-- Write your progress here -->
+### [2026-06-12 16:45] - none
+- Read the paper and identified the CMPT algorithm: proxy tokens, LoRA-adapted frozen encoders, alignment loss, gating, and additive fusion.
+- Cloned the official author repository and added a compact reproduction implementation plus evaluation scripts.
+- Prepared the first compute job; no method run has completed yet.
 
 ## Stop Justification
-- Completed at milestone `none`.
+- Not stopped.

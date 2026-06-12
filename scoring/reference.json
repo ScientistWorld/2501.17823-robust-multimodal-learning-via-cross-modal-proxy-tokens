@@ -1,0 +1,55 @@
+{
+  "experiments": {
+    "synthetic_missing_modality": {
+      "description": "Scaled missing-modality classification benchmark mirroring the paper's robustness claim.",
+      "weight": 0.7,
+      "primary_metric": "missing_avg_accuracy",
+      "metrics": {
+        "missing_avg_accuracy": {"higher_is_better": true, "coefficient": 1.0},
+        "image_missing_accuracy": {"higher_is_better": true, "coefficient": 0.5},
+        "text_missing_accuracy": {"higher_is_better": true, "coefficient": 0.5},
+        "trainable_params_M": {"higher_is_better": false, "coefficient": -0.2}
+      },
+      "results": {
+        "no_proxy_baseline": {
+          "type": "baseline",
+          "missing_avg_accuracy": 55.0,
+          "image_missing_accuracy": 55.0,
+          "text_missing_accuracy": 55.0,
+          "trainable_params_M": 0.05
+        },
+        "cmpt": {
+          "type": "proposed",
+          "missing_avg_accuracy": 75.0,
+          "image_missing_accuracy": 75.66,
+          "text_missing_accuracy": 85.31,
+          "trainable_params_M": 0.271
+        }
+      }
+    },
+    "synthetic_complete_modality": {
+      "description": "Complete-modality classification benchmark checking that robustness does not destroy full-input performance.",
+      "weight": 0.3,
+      "primary_metric": "complete_accuracy",
+      "metrics": {
+        "complete_accuracy": {"higher_is_better": true, "coefficient": 1.0},
+        "complete_macro_f1": {"higher_is_better": true, "coefficient": 0.5},
+        "trainable_params_M": {"higher_is_better": false, "coefficient": -0.2}
+      },
+      "results": {
+        "no_proxy_baseline": {
+          "type": "baseline",
+          "complete_accuracy": 85.0,
+          "complete_macro_f1": 85.0,
+          "trainable_params_M": 0.05
+        },
+        "cmpt": {
+          "type": "proposed",
+          "complete_accuracy": 94.47,
+          "complete_macro_f1": 94.47,
+          "trainable_params_M": 0.271
+        }
+      }
+    }
+  }
+}

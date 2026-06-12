@@ -27,8 +27,8 @@
 #   milestone: core_claim
 #   notes: "Reproduced the core claim. Environment packaged."
 
-action: pending
+action: submit
 gpus: 1
-test: false
+test: true
 milestone: none
-notes: ""
+notes: "First smoke job: install dependencies, generate the scaled paired-modality data, train the no-proxy baseline and CMPT implementation, evaluate predictions, and run validate.py --compare."

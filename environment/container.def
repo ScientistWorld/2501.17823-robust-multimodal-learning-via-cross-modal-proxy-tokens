@@ -16,7 +16,6 @@
 # Only OS-level packages (apt-get) belong in %post.
 # Putting pip install in %post is the #1 cause of build failures.
 
-# --- CPU-only base (default) ---
 Bootstrap: docker
 From: python:3.11-slim
 

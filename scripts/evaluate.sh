@@ -26,5 +26,7 @@ cd /home/user
 
 mkdir -p scoring
 
-# TODO: implement evaluation using code in eval/
-# Must write scoring/scores.json at the end
+python eval/evaluate_predictions.py \
+  --outputs outputs \
+  --methods no_proxy_baseline cmpt \
+  --scores scoring/scores.json

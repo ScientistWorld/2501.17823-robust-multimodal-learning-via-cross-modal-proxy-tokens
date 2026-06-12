@@ -10,5 +10,15 @@ set -e
 
 cd /home/user
 
-# TODO: run the paper's method
-# TODO: call scripts/evaluate.sh to score
+bash scripts/download.sh
+python -m method.cmpt_repro.train \
+  --data data/cmpt_synthetic.npz \
+  --output-dir outputs/cmpt \
+  --method-name cmpt \
+  --enable-cmpt \
+  --epochs "${EPOCHS:-24}" \
+  --alignment-weight 0.2 \
+  --missing-dropout 0.67 \
+  --seed 0
+
+bash scripts/evaluate.sh
