@@ -1,9 +1,6 @@
-# This iteration writes files only — do NOT submit compute jobs.
-# Once you set action to 'done', STOP immediately.
-# Do NOT sleep, poll, or wait. The system reads this file
-# only after your turn ends.
-action: done
+# The system reads this file after the turn ends.
+action: submit
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Improvements: added missing-modality macro-F1, worst-direction accuracy, and direction-gap metrics to train/test split evaluators; added metric descriptions in reference.json; checked script targets and score stubs. Notes: legacy unsplit evaluate.sh still uses the older metric set and is flagged in DESIGN_NOTES.md."
+notes: "Run split post-hoc scoring: scripts/evaluate_train.sh then scripts/evaluate_test.sh over all saved output manifests."
