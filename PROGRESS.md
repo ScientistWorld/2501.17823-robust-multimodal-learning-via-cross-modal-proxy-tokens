@@ -7,21 +7,27 @@
 - Added a deterministic paired-modality benchmark generator in `data/generate_synthetic_cmpt.py`.
 - Added an evaluator in `eval/evaluate_predictions.py` that scores saved predictions without importing `method/`.
 - `python validate.py --reference-only` passes.
+- First compute job completed successfully: `scripts/reproduce.sh` trained the no-proxy baseline and CMPT method, wrote predictions and `scoring/scores.json`, and passed `python validate.py --compare`.
+- Revised the synthetic generator after the first job showed the initial benchmark was not discriminative. The new generator uses two latent factors with asymmetric direct/shadow evidence so a complete-input classifier can solve the task while missing-modality robustness requires recovering a proxy for the absent view.
 
 ## Results
 
-- No reproduced scores yet. The first compute job will train the no-proxy baseline and CMPT reproduction, then write `scoring/scores.json`.
+- First smoke job on the initial synthetic data:
+  - No-proxy baseline: 100.0% complete accuracy, 100.0% average missing-modality accuracy.
+  - CMPT: 100.0% complete accuracy, 100.0% average missing-modality accuracy.
+- Assessment: the method runs, but the result is not a valid core-claim reproduction because the baseline has no missing-modality degradation.
 
 ## Remaining
 
-- Run the first compute job through `scripts/run.sh`.
-- Inspect `scoring/scores.json` and compare CMPT against the baseline.
-- If the CMPT run supports the missing-modality robustness claim, update the milestone to `core_claim`; otherwise tune the scaled benchmark/training without changing the algorithm.
+- Run the revised benchmark and compare CMPT against the no-proxy baseline.
+- If CMPT improves missing-modality accuracy while maintaining complete-input accuracy, update the milestone to `core_claim`.
+- If the baseline is still too strong, further adjust data difficulty without changing the CMPT algorithm.
 
 ## Issues
 
 - The original datasets are large external corpora and are not bundled with the authors' repository.
 - The login-node Python lacks NumPy, so data generation is deferred to the compute container after `environment/setup.sh` installs dependencies.
+- The first synthetic benchmark was too easy because each individual modality was linearly separable.
 
 ## Deviations from Paper
 

@@ -13,6 +13,9 @@ set -e
 
 cd /home/user
 
-export EPOCHS="${EPOCHS:-16}"
+export EPOCHS="${EPOCHS:-32}"
+export REGENERATE_DATA=1
+rm -rf outputs
+rm -f scoring/scores.json
 bash scripts/reproduce.sh
 python validate.py --compare

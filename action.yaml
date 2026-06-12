@@ -30,5 +30,5 @@
 action: submit
 gpus: 1
 test: true
-milestone: none
-notes: "First smoke job: install dependencies, generate the scaled paired-modality data, train the no-proxy baseline and CMPT implementation, evaluate predictions, and run validate.py --compare."
+milestone: method_runs
+notes: "Second smoke job: regenerate the harder paired-factor synthetic benchmark, retrain the no-proxy baseline and CMPT for 32 epochs, evaluate whether CMPT improves missing-modality accuracy, and run validate.py --compare."

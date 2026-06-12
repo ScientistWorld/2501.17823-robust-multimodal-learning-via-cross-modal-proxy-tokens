@@ -21,6 +21,6 @@ cd /home/user
 
 mkdir -p data data/downloads
 
-if [ ! -f data/cmpt_synthetic.npz ]; then
+if [ "${REGENERATE_DATA:-0}" = "1" ] || [ ! -f data/cmpt_synthetic.npz ]; then
   python data/generate_synthetic_cmpt.py --output data/cmpt_synthetic.npz
 fi
