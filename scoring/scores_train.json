@@ -1,0 +1,96 @@
+{
+  "experiments": {
+    "upmc_food101_alignment_ablation_missing_scaled": {
+      "results": {
+        "cmpt": {
+          "missing_avg_accuracy": 73.84453781512605,
+          "missing_avg_macro_f1": 73.72275843235934,
+          "missing_min_accuracy": 73.52941176470588,
+          "missing_direction_gap": 0.6302521008403374,
+          "image_missing_accuracy": 73.52941176470588,
+          "text_missing_accuracy": 74.15966386554622,
+          "trainable_params_M": 0.001616
+        },
+        "cmpt_lam01": {
+          "missing_avg_accuracy": 73.6344537815126,
+          "missing_avg_macro_f1": 73.28105905776665,
+          "missing_min_accuracy": 72.26890756302521,
+          "missing_direction_gap": 2.731092436974791,
+          "image_missing_accuracy": 72.26890756302521,
+          "text_missing_accuracy": 75.0,
+          "trainable_params_M": 0.001616
+        },
+        "cmpt_lam03": {
+          "missing_avg_accuracy": 73.94957983193277,
+          "missing_avg_macro_f1": 73.74848680220641,
+          "missing_min_accuracy": 72.89915966386555,
+          "missing_direction_gap": 2.1008403361344534,
+          "image_missing_accuracy": 72.89915966386555,
+          "text_missing_accuracy": 75.0,
+          "trainable_params_M": 0.001616
+        },
+        "cmpt_lam04": {
+          "missing_avg_accuracy": 74.5798319327731,
+          "missing_avg_macro_f1": 74.52719779381239,
+          "missing_min_accuracy": 73.10924369747899,
+          "missing_direction_gap": 2.941176470588232,
+          "image_missing_accuracy": 73.10924369747899,
+          "text_missing_accuracy": 76.05042016806722,
+          "trainable_params_M": 0.001616
+        },
+        "cmpt_lam05": {
+          "missing_avg_accuracy": 73.31932773109244,
+          "missing_avg_macro_f1": 73.25973991730918,
+          "missing_min_accuracy": 72.26890756302521,
+          "missing_direction_gap": 2.1008403361344534,
+          "image_missing_accuracy": 72.26890756302521,
+          "text_missing_accuracy": 74.36974789915966,
+          "trainable_params_M": 0.001616
+        },
+        "cmpt_no_align": {
+          "missing_avg_accuracy": 73.10924369747899,
+          "missing_avg_macro_f1": 72.9373485775703,
+          "missing_min_accuracy": 70.7983193277311,
+          "missing_direction_gap": 4.621848739495789,
+          "image_missing_accuracy": 70.7983193277311,
+          "text_missing_accuracy": 75.42016806722688,
+          "trainable_params_M": 0.001616
+        }
+      }
+    },
+    "upmc_food101_alignment_ablation_complete_scaled": {
+      "results": {
+        "cmpt": {
+          "complete_accuracy": 98.31932773109243,
+          "complete_macro_f1": 98.27182721153403,
+          "trainable_params_M": 0.001616
+        },
+        "cmpt_lam01": {
+          "complete_accuracy": 98.94957983193278,
+          "complete_macro_f1": 98.96594526266337,
+          "trainable_params_M": 0.001616
+        },
+        "cmpt_lam03": {
+          "complete_accuracy": 97.89915966386555,
+          "complete_macro_f1": 97.90734652586117,
+          "trainable_params_M": 0.001616
+        },
+        "cmpt_lam04": {
+          "complete_accuracy": 97.47899159663865,
+          "complete_macro_f1": 97.49754535755748,
+          "trainable_params_M": 0.001616
+        },
+        "cmpt_lam05": {
+          "complete_accuracy": 97.05882352941177,
+          "complete_macro_f1": 97.06750782827984,
+          "trainable_params_M": 0.001616
+        },
+        "cmpt_no_align": {
+          "complete_accuracy": 98.73949579831933,
+          "complete_macro_f1": 98.76187018727055,
+          "trainable_params_M": 0.001616
+        }
+      }
+    }
+  }
+}
