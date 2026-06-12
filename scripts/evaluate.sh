@@ -28,5 +28,5 @@ mkdir -p scoring
 
 python eval/evaluate_predictions.py \
   --outputs outputs \
-  --methods cmpt_no_align cmpt \
-  --scores scoring/scores.json
+  --scores scoring/scores.json \
+  "$@"

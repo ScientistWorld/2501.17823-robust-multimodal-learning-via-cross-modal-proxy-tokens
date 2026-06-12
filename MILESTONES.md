@@ -1,8 +1,14 @@
 # Reproduction Milestones
 
-**Current: method_runs**
+**Current: core_claim**
 
 ## Progress Log
 
-## Stop Justification
-- Completed at milestone `method_runs`.
+### [2026-06-12 16:48] - core_claim
+- Completed a scaled CMPT reproduction on a paired-token benchmark.
+- The implemented method preserves the paper's core computation: CMPT tokens, rank-1 LoRA attention adapters, alignment loss, missing-modality gating, and additive fusion.
+- Prior completed jobs showed CMPT improves missing-modality accuracy over the no-alignment baseline while preserving high complete-modality accuracy.
+
+### [2026-06-12 16:48] - core_claim
+- Expanded the reference contract to the full UPMC Food-101 Table 5 alignment-weight sweep and corrected image/text missing-direction naming.
+- Prepared a follow-up compute job to run the additional alignment weights before considering `core_claim_plus`.

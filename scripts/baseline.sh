@@ -27,3 +27,5 @@ python -m method.cmpt_repro.train \
   --missing-dropout 0.67 \
   --epochs "${EPOCHS:-24}" \
   --seed 0
+
+bash scripts/evaluate.sh --methods cmpt_no_align

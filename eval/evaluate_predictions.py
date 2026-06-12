@@ -33,16 +33,26 @@ def load_npz(path: Path) -> tuple[np.ndarray, np.ndarray]:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--outputs", default="outputs")
-    parser.add_argument("--methods", nargs="+", default=["no_proxy_baseline", "cmpt"])
+    parser.add_argument("--methods", nargs="+", default=None)
     parser.add_argument("--scores", default="scoring/scores.json")
     args = parser.parse_args()
+
+    outputs_dir = Path(args.outputs)
+    if args.methods is None:
+        args.methods = sorted(
+            path.name
+            for path in outputs_dir.iterdir()
+            if path.is_dir() and (path / f"{path.name}_manifest.json").is_file()
+        )
+    if not args.methods:
+        raise SystemExit(f"No method manifests found under {outputs_dir}")
 
     results: dict[str, dict[str, dict[str, float]]] = {
         "upmc_food101_alignment_ablation_missing_scaled": {"results": {}},
         "upmc_food101_alignment_ablation_complete_scaled": {"results": {}},
     }
     for method in args.methods:
-        manifest_path = Path(args.outputs) / method / f"{method}_manifest.json"
+        manifest_path = outputs_dir / method / f"{method}_manifest.json"
         with manifest_path.open() as f:
             manifest = json.load(f)
         pred_files = manifest["prediction_files"]

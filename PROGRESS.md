@@ -12,6 +12,7 @@
 - Revised the synthetic generator after the first job showed the initial benchmark was not discriminative. The new generator uses two latent factors with asymmetric direct/shadow evidence so a complete-input classifier can solve the task while missing-modality robustness requires recovering a proxy for the absent view.
 - Second compute job completed successfully on the revised benchmark and supports the core claim.
 - Continuation audit job completed successfully after replacing the synthetic-only reference with the paper-reported UPMC Food-101 alignment ablation. `python validate.py --compare` passes on the corrected scoring contract.
+- Expanded the scoring contract from the two-point alignment ablation to the full UPMC Food-101 Table 5 alignment-weight sweep (`lambda = 0.0, 0.1, 0.2, 0.3, 0.4, 0.5`) and corrected the missing-modality direction names so `image_missing_accuracy` means image is absent and `text_missing_accuracy` means text is absent.
 
 ## Results
 
@@ -24,10 +25,11 @@
   - CMPT: 98.23% complete accuracy, 98.19% complete macro F1, 75.68% average missing-modality accuracy.
   - Missing-modality gain: +48.23 percentage points for CMPT over the no-proxy baseline.
 - Assessment: this supports the central claim at scaled size: CMPT improves robustness when a modality is absent without degrading complete-input classification.
-- Corrected paper-ablation comparison on the same scaled benchmark:
+- Corrected paper-ablation comparison on the same scaled benchmark before the full sweep expansion:
   - CMPT without alignment (`lambda = 0.0`): 98.65% complete accuracy, 98.67% complete macro F1, 73.33% average missing-modality accuracy.
   - CMPT with alignment (`lambda = 0.2`): 98.23% complete accuracy, 98.19% complete macro F1, 75.68% average missing-modality accuracy.
   - Missing-modality gain from alignment: +2.34 percentage points, with complete-modality performance still near 98%.
+- A follow-up job is queued to regenerate scores for all six alignment weights under the expanded contract.
 
 ## Current Milestone
 
@@ -36,7 +38,7 @@
 ## Remaining
 
 - Higher milestones would require reproducing more of the paper's original benchmark matrix on UPMC Food-101, MM-IMDb, KS, AVE, and CREMA-D or adding more scaled settings.
-- The current environment is ready as a reusable gym for future agents to improve missing-modality robustness under the same evaluation contract.
+- The immediate next step is the submitted alignment-sweep job; if the additional weights run and score successfully, the workspace can claim `core_claim_plus`.
 
 ## Issues
 

@@ -14,15 +14,43 @@
         "cmpt_no_align": {
           "type": "baseline",
           "missing_avg_accuracy": 78.715,
-          "image_missing_accuracy": 73.12,
-          "text_missing_accuracy": 84.31,
+          "image_missing_accuracy": 84.31,
+          "text_missing_accuracy": 73.12,
+          "trainable_params_M": 0.271
+        },
+        "cmpt_lam01": {
+          "type": "proposed",
+          "missing_avg_accuracy": 79.135,
+          "image_missing_accuracy": 84.79,
+          "text_missing_accuracy": 73.48,
           "trainable_params_M": 0.271
         },
         "cmpt": {
           "type": "proposed",
           "missing_avg_accuracy": 80.485,
-          "image_missing_accuracy": 75.66,
-          "text_missing_accuracy": 85.31,
+          "image_missing_accuracy": 85.31,
+          "text_missing_accuracy": 75.66,
+          "trainable_params_M": 0.271
+        },
+        "cmpt_lam03": {
+          "type": "proposed",
+          "missing_avg_accuracy": 79.115,
+          "image_missing_accuracy": 84.51,
+          "text_missing_accuracy": 73.72,
+          "trainable_params_M": 0.271
+        },
+        "cmpt_lam04": {
+          "type": "proposed",
+          "missing_avg_accuracy": 79.6,
+          "image_missing_accuracy": 84.81,
+          "text_missing_accuracy": 74.39,
+          "trainable_params_M": 0.271
+        },
+        "cmpt_lam05": {
+          "type": "proposed",
+          "missing_avg_accuracy": 79.67,
+          "image_missing_accuracy": 84.88,
+          "text_missing_accuracy": 74.46,
           "trainable_params_M": 0.271
         }
       }
@@ -43,10 +71,34 @@
           "complete_macro_f1": 93.96,
           "trainable_params_M": 0.271
         },
+        "cmpt_lam01": {
+          "type": "proposed",
+          "complete_accuracy": 94.14,
+          "complete_macro_f1": 94.14,
+          "trainable_params_M": 0.271
+        },
         "cmpt": {
           "type": "proposed",
           "complete_accuracy": 94.47,
           "complete_macro_f1": 94.47,
+          "trainable_params_M": 0.271
+        },
+        "cmpt_lam03": {
+          "type": "proposed",
+          "complete_accuracy": 94.13,
+          "complete_macro_f1": 94.13,
+          "trainable_params_M": 0.271
+        },
+        "cmpt_lam04": {
+          "type": "proposed",
+          "complete_accuracy": 94.34,
+          "complete_macro_f1": 94.34,
+          "trainable_params_M": 0.271
+        },
+        "cmpt_lam05": {
+          "type": "proposed",
+          "complete_accuracy": 94.21,
+          "complete_macro_f1": 94.21,
           "trainable_params_M": 0.271
         }
       }

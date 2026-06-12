@@ -21,4 +21,4 @@ python -m method.cmpt_repro.train \
   --missing-dropout 0.67 \
   --seed 0
 
-bash scripts/evaluate.sh
+bash scripts/evaluate.sh --methods cmpt
