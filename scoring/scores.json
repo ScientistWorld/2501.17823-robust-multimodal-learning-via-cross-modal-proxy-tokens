@@ -1,46 +1,64 @@
 {
   "experiments": {
-    "upmc_food101_alignment_ablation_missing_scaled": {
+    "paired_token_missing_modality_scaled": {
       "results": {
         "cmpt": {
           "missing_avg_accuracy": 75.67708333333333,
+          "missing_avg_macro_f1": 75.523474936545,
+          "missing_min_accuracy": 75.20833333333333,
+          "missing_direction_gap": 0.9375,
           "image_missing_accuracy": 75.20833333333333,
           "text_missing_accuracy": 76.14583333333333,
           "trainable_params_M": 0.001616
         },
         "cmpt_lam01": {
           "missing_avg_accuracy": 75.26041666666666,
+          "missing_avg_macro_f1": 74.95593595912973,
+          "missing_min_accuracy": 74.0625,
+          "missing_direction_gap": 2.3958333333333286,
           "image_missing_accuracy": 74.0625,
           "text_missing_accuracy": 76.45833333333333,
           "trainable_params_M": 0.001616
         },
         "cmpt_lam03": {
           "missing_avg_accuracy": 75.05208333333334,
+          "missing_avg_macro_f1": 74.8775292754253,
+          "missing_min_accuracy": 73.95833333333334,
+          "missing_direction_gap": 2.187499999999986,
           "image_missing_accuracy": 73.95833333333334,
           "text_missing_accuracy": 76.14583333333333,
           "trainable_params_M": 0.001616
         },
         "cmpt_lam04": {
           "missing_avg_accuracy": 76.04166666666666,
+          "missing_avg_macro_f1": 75.95697773159628,
+          "missing_min_accuracy": 74.58333333333333,
+          "missing_direction_gap": 2.9166666666666714,
           "image_missing_accuracy": 74.58333333333333,
           "text_missing_accuracy": 77.5,
           "trainable_params_M": 0.001616
         },
         "cmpt_lam05": {
           "missing_avg_accuracy": 75.05208333333334,
+          "missing_avg_macro_f1": 74.96253898305437,
+          "missing_min_accuracy": 73.75,
+          "missing_direction_gap": 2.6041666666666714,
           "image_missing_accuracy": 73.75,
           "text_missing_accuracy": 76.35416666666667,
           "trainable_params_M": 0.001616
         },
         "cmpt_no_align": {
           "missing_avg_accuracy": 73.33333333333334,
+          "missing_avg_macro_f1": 73.19268221778005,
+          "missing_min_accuracy": 71.66666666666667,
+          "missing_direction_gap": 3.3333333333333286,
           "image_missing_accuracy": 71.66666666666667,
           "text_missing_accuracy": 75.0,
           "trainable_params_M": 0.001616
         }
       }
     },
-    "upmc_food101_alignment_ablation_complete_scaled": {
+    "paired_token_complete_modality_scaled": {
       "results": {
         "cmpt": {
           "complete_accuracy": 98.22916666666667,

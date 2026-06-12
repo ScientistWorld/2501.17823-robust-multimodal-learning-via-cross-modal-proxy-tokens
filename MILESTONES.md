@@ -21,3 +21,8 @@
 - Job `1d2fd051-536` completed the full scaled alignment-weight sweep for `lambda = 0.0, 0.1, 0.2, 0.3, 0.4, 0.5`.
 - Every positive alignment weight improved average missing-modality accuracy over the no-alignment CMPT baseline while preserving high complete-input accuracy.
 - `python validate.py --compare` passed, including import separation and evaluator-output checks.
+
+### [2026-06-12 17:20] - core_claim_plus
+- Completed final verification for gym readiness.
+- Fixed method-agnostic documentation, generic experiment names, stale derived scoring metrics, and tracking for the small benchmark data file.
+- `python validate.py --compare` passed after verification fixes.

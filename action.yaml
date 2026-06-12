@@ -1,6 +1,6 @@
 # The system reads this file after the turn ends.
-action: submit
+action: done
 gpus: 0
-test: true
+test: false
 milestone: core_claim_plus
-notes: "CPU test job to regenerate scores after evaluator contract cleanup and run python validate.py --compare inside the packaged environment."
+notes: "Final verification passed; workspace is ready as a core_claim_plus scaled missing-modality gym."

@@ -127,7 +127,7 @@ def score_method(outputs_dir: Path, method: str) -> dict[str, dict[str, float]]:
     text_f1 = macro_f1(text_pred, text_label)
 
     return {
-        "upmc_food101_alignment_ablation_missing_scaled": {
+        "paired_token_missing_modality_scaled": {
             "missing_avg_accuracy": (image_acc + text_acc) / 2.0,
             "missing_avg_macro_f1": (image_f1 + text_f1) / 2.0,
             "missing_min_accuracy": min(image_acc, text_acc),
@@ -136,7 +136,7 @@ def score_method(outputs_dir: Path, method: str) -> dict[str, dict[str, float]]:
             "text_missing_accuracy": text_acc,
             "trainable_params_M": params_m,
         },
-        "upmc_food101_alignment_ablation_complete_scaled": {
+        "paired_token_complete_modality_scaled": {
             "complete_accuracy": accuracy(complete_pred, complete_label),
             "complete_macro_f1": macro_f1(complete_pred, complete_label),
             "trainable_params_M": params_m,
@@ -159,8 +159,8 @@ def main() -> None:
         raise SystemExit(f"No method manifests found under {outputs_dir}")
 
     results: dict[str, dict[str, dict[str, float]]] = {
-        "upmc_food101_alignment_ablation_missing_scaled": {"results": {}},
-        "upmc_food101_alignment_ablation_complete_scaled": {"results": {}},
+        "paired_token_missing_modality_scaled": {"results": {}},
+        "paired_token_complete_modality_scaled": {"results": {}},
     }
     for method in methods:
         method_scores = score_method(outputs_dir, method)

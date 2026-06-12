@@ -1,6 +1,6 @@
 {
   "experiments": {
-    "upmc_food101_alignment_ablation_missing_scaled": {
+    "paired_token_missing_modality_scaled": {
       "results": {
         "cmpt": {
           "missing_avg_accuracy": 77.47933884297521,
@@ -58,7 +58,7 @@
         }
       }
     },
-    "upmc_food101_alignment_ablation_complete_scaled": {
+    "paired_token_complete_modality_scaled": {
       "results": {
         "cmpt": {
           "complete_accuracy": 98.14049586776859,
