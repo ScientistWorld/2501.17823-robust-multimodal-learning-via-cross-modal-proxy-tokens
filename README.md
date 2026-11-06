@@ -1,12 +1,15 @@
 # Robust Multimodal Learning via Cross-Modal Proxy Tokens
 
+<!-- scope-note -->
+> [!NOTE]
+> **Not a full reproduction of the paper.** This environment keeps the paper's core problem at a reduced scale so it is easy to run. It measures an AI scientist's idea and how well it is carried out, not the full research loop.
+
 | This paper | Scientist World, the framework this environment belongs to |
 |:---:|:---:|
 | <a href="https://arxiv.org/abs/2501.17823"><img alt="This paper on arXiv" src="https://img.shields.io/badge/arXiv-2501.17823-b31b1b?logo=arxiv&logoColor=white"></a> | <a href="https://arxiv.org/abs/2611.08478"><img alt="Scientist World on arXiv" src="https://img.shields.io/badge/arXiv-2611.08478-b31b1b?logo=arxiv&logoColor=white"></a> <a href="https://github.com/zlab-princeton/scientist_world"><img alt="Scientist World code" src="https://img.shields.io/badge/Code-Scientist_World-181717?logo=github&logoColor=white"></a> <a href="https://github.com/zlab-princeton/scientist_world_cli"><img alt="Command line code" src="https://img.shields.io/badge/Code-Command_line-181717?logo=github&logoColor=white"></a> |
 
-| | |
-|---|---|
 | **Paper ID** | [2501.17823](https://arxiv.org/abs/2501.17823) |
+|:---|:---|
 | **Domain** | Multimodal learning / missing-modality robustness |
 | **TL;DR** | The paper trains lightweight proxy tokens to stand in for missing modality class tokens, improving robustness without sacrificing complete-input performance. |
 
