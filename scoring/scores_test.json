@@ -6,7 +6,6 @@
           "missing_avg_accuracy": 69.3875,
           "missing_avg_macro_f1": 69.38344138781906,
           "missing_min_accuracy": 63.31250000000001,
-          "missing_direction_gap": 12.149999999999999,
           "image_missing_accuracy": 75.4625,
           "text_missing_accuracy": 63.31250000000001,
           "trainable_params_M": 0.00175
@@ -15,7 +14,6 @@
           "missing_avg_accuracy": 69.38125,
           "missing_avg_macro_f1": 69.37534347480745,
           "missing_min_accuracy": 63.41250000000001,
-          "missing_direction_gap": 11.937499999999986,
           "image_missing_accuracy": 75.35,
           "text_missing_accuracy": 63.41250000000001,
           "trainable_params_M": 0.00175
@@ -24,7 +22,6 @@
           "missing_avg_accuracy": 69.28125,
           "missing_avg_macro_f1": 69.2780381568497,
           "missing_min_accuracy": 63.237500000000004,
-          "missing_direction_gap": 12.087499999999999,
           "image_missing_accuracy": 75.325,
           "text_missing_accuracy": 63.237500000000004,
           "trainable_params_M": 0.00175
@@ -33,7 +30,6 @@
           "missing_avg_accuracy": 69.25625,
           "missing_avg_macro_f1": 69.24972972200635,
           "missing_min_accuracy": 63.1375,
-          "missing_direction_gap": 12.237499999999997,
           "image_missing_accuracy": 75.375,
           "text_missing_accuracy": 63.1375,
           "trainable_params_M": 0.00175
@@ -42,7 +38,6 @@
           "missing_avg_accuracy": 69.1,
           "missing_avg_macro_f1": 69.09071451345545,
           "missing_min_accuracy": 62.949999999999996,
-          "missing_direction_gap": 12.300000000000004,
           "image_missing_accuracy": 75.25,
           "text_missing_accuracy": 62.949999999999996,
           "trainable_params_M": 0.00175
@@ -51,7 +46,6 @@
           "missing_avg_accuracy": 68.95,
           "missing_avg_macro_f1": 68.94518511120593,
           "missing_min_accuracy": 62.949999999999996,
-          "missing_direction_gap": 12.000000000000007,
           "image_missing_accuracy": 74.95,
           "text_missing_accuracy": 62.949999999999996,
           "trainable_params_M": 0.00175
@@ -60,7 +54,6 @@
           "missing_avg_accuracy": 49.868750000000006,
           "missing_avg_macro_f1": 49.79222228216169,
           "missing_min_accuracy": 45.875,
-          "missing_direction_gap": 7.987500000000004,
           "image_missing_accuracy": 53.862500000000004,
           "text_missing_accuracy": 45.875,
           "trainable_params_M": 0.001686
@@ -69,7 +62,6 @@
           "missing_avg_accuracy": 24.76875,
           "missing_avg_macro_f1": 15.069817187141307,
           "missing_min_accuracy": 22.9375,
-          "missing_direction_gap": 3.6625000000000014,
           "image_missing_accuracy": 22.9375,
           "text_missing_accuracy": 26.6,
           "trainable_params_M": 0.001686

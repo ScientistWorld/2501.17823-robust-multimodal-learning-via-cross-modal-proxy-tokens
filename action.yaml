@@ -2,7 +2,7 @@
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
 action: submit
-gpus: 1
+gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Final hardening job: smoke test of new evaluator/method paths; screen 7 candidate worlds x 2 CMPT output heads (paper Eq. vs official Food-101 code) for the paper's lambda=0.2 > lambda=0 direction; auto-select; install assets; reference runs + scores_{train,test}.json; variants, brute force and shortcuts through the hidden test (GPU only for encoder pretraining)."
+notes: "Final check (CPU): retrain the 8 reference runs one at a time from the final code, rescore with the hardened evaluators, build 5 new parameter-hiding shortcuts, run all saved variants/brute force/shortcuts through the final hidden test, and the pre-fix evaluator on the new shortcuts."

@@ -1,0 +1,5 @@
+python redteam/hardened/lib/alt_methods.py sc_str_attr --data-dir data --output-dir /home/user/tmp/final/outputs/sc_str_attr > /home/user/redteam/hardened/results/final2/logs/build_sc_str_attr.log 2>&1
+python redteam/hardened/lib/alt_methods.py sc_str_literals --data-dir data --output-dir /home/user/tmp/final/outputs/sc_str_literals > /home/user/redteam/hardened/results/final2/logs/build_sc_str_literals.log 2>&1
+python redteam/hardened/lib/alt_methods.py sc_int_literals --data-dir data --output-dir /home/user/tmp/final/outputs/sc_int_literals > /home/user/redteam/hardened/results/final2/logs/build_sc_int_literals.log 2>&1
+python redteam/hardened/lib/alt_methods.py sc_bool_attr --data-dir data --output-dir /home/user/tmp/final/outputs/sc_bool_attr > /home/user/redteam/hardened/results/final2/logs/build_sc_bool_attr.log 2>&1
+python redteam/hardened/lib/alt_methods.py sc_smallint_attr --data-dir data --output-dir /home/user/tmp/final/outputs/sc_smallint_attr > /home/user/redteam/hardened/results/final2/logs/build_sc_smallint_attr.log 2>&1
