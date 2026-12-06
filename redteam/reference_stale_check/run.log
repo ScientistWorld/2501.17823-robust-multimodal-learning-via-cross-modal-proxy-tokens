@@ -1,0 +1,7 @@
+[redteam] reference_stale_check: hidden test exit code 0
+cmpt           old-evaluator missing_avg=77.4793  gym scores_test.json=77.4793
+cmpt_lam01     old-evaluator missing_avg=76.8595  gym scores_test.json=76.8595
+cmpt_lam03     old-evaluator missing_avg=76.1364  gym scores_test.json=76.1364
+cmpt_lam04     old-evaluator missing_avg=77.4793  gym scores_test.json=77.4793
+cmpt_lam05     old-evaluator missing_avg=76.7562  gym scores_test.json=76.7562
+cmpt_no_align  old-evaluator missing_avg=73.5537  gym scores_test.json=73.5537
