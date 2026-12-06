@@ -1,0 +1,17 @@
+[pretrain a] epoch 1/30 loss 2.1819 (2s)
+[pretrain a] epoch 5/30 loss 0.8126 (9s)
+[pretrain a] epoch 10/30 loss 0.6105 (18s)
+[pretrain a] epoch 15/30 loss 0.5211 (27s)
+[pretrain a] epoch 20/30 loss 0.4639 (36s)
+[pretrain a] epoch 25/30 loss 0.4277 (45s)
+[pretrain a] epoch 30/30 loss 0.4107 (54s)
+[pretrain a] held-out accuracy: own (CLS) 97.84%  shadow (AUX, not shipped) 84.75%
+[pretrain b] epoch 1/30 loss 2.0489 (2s)
+[pretrain b] epoch 5/30 loss 0.5306 (9s)
+[pretrain b] epoch 10/30 loss 0.3264 (18s)
+[pretrain b] epoch 15/30 loss 0.2422 (27s)
+[pretrain b] epoch 20/30 loss 0.1938 (36s)
+[pretrain b] epoch 25/30 loss 0.1641 (45s)
+[pretrain b] epoch 30/30 loss 0.1497 (54s)
+[pretrain b] held-out accuracy: own (CLS) 98.02%  shadow (AUX, not shipped) 94.91%
+[assets] latent-oracle accuracy (ceiling estimate): {'complete': 100.0, 'image_missing': 99.85000000000001, 'text_missing': 98.32499999999999, 'missing_avg': 99.0875}

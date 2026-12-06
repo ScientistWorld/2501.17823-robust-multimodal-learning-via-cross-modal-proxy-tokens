@@ -1,0 +1,53 @@
+{
+  "args": {
+    "data_dir": "/home/user/tmp/worlds/v3a/data",
+    "train_npz": null,
+    "extra_train_npz": null,
+    "output_dir": "/home/user/tmp/worlds/v3a/outputs/weaker_short",
+    "use_cmpt": true,
+    "modality_dropout": true,
+    "alignment_weight": 0.2,
+    "epochs": 2,
+    "warmup_epochs": 1.0,
+    "warmup_ratio": 0.1,
+    "power": 0.9,
+    "batch_size": 8,
+    "lr": 0.001,
+    "weight_decay": 0.02,
+    "lora_rank": 1,
+    "lora_alpha": 1.0,
+    "lora_dropout": 0.1,
+    "seed": 0,
+    "threads": 1
+  },
+  "trainable_params": 1616,
+  "final_val": {
+    "epoch": 2,
+    "ce": 2.074943612416585,
+    "align": 0.9391019251743953,
+    "val_complete": 48.79999923706055,
+    "val_image_missing": 36.95000076293945,
+    "val_text_missing": 19.100000381469727,
+    "val_missing_avg": 28.02500057220459
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "ce": 2.5825059951146443,
+      "align": 1.7600780034065246,
+      "val_complete": 26.649999618530273,
+      "val_image_missing": 30.25,
+      "val_text_missing": 10.100000381469727,
+      "val_missing_avg": 20.175000190734863
+    },
+    {
+      "epoch": 2,
+      "ce": 2.074943612416585,
+      "align": 0.9391019251743953,
+      "val_complete": 48.79999923706055,
+      "val_image_missing": 36.95000076293945,
+      "val_text_missing": 19.100000381469727,
+      "val_missing_avg": 28.02500057220459
+    }
+  ]
+}

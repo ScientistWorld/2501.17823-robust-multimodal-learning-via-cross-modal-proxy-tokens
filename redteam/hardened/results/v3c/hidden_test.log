@@ -1,0 +1,327 @@
+[test] alt_deepsets: ok (learned params 3000, storages 17)
+[test] alt_frozen_attnprobe: ok (learned params 3186, storages 82)
+[test] alt_frozen_probe: ok (learned params 2098, storages 80)
+[test] alt_meanpool_lr: ok (learned params 2096, storages 9)
+[test] better_longer_s0: ok (learned params 1620, storages 111)
+[test] better_moredata_s0: ok (learned params 1620, storages 111)
+[test] better_rank2: ok (learned params 2644, storages 111)
+[test] brute_fullft: learned parameters 85908 exceed budget 4000
+[test] brute_perscenario_lora: learned parameters 4660 exceed budget 4000
+[test] brute_rawlr: learned parameters 32816 exceed budget 4000
+[test] cmpt: ok (learned params 1620, storages 111)
+[test] cmpt_no_align: ok (learned params 1620, storages 111)
+[test] cmpt_no_align_s1: ok (learned params 1620, storages 111)
+[test] cmpt_no_align_s2: ok (learned params 1620, storages 111)
+[test] cmpt_s1: ok (learned params 1620, storages 111)
+[test] cmpt_s2: ok (learned params 1620, storages 111)
+[test] modality_dropout: ok (learned params 1556, storages 109)
+[test] modality_dropout_s1: ok (learned params 1556, storages 109)
+[test] modality_dropout_s2: ok (learned params 1556, storages 109)
+[test] no_cmpt_baseline: ok (learned params 1556, storages 109)
+[test] weaker_short: ok (learned params 1620, storages 111)
+{
+  "experiments": {
+    "paired_token_missing_modality_scaled": {
+      "results": {
+        "alt_deepsets": {
+          "missing_avg_accuracy": 29.799999999999997,
+          "missing_avg_macro_f1": 29.54274059009515,
+          "missing_min_accuracy": 27.825,
+          "missing_direction_gap": 3.9499999999999993,
+          "image_missing_accuracy": 31.775,
+          "text_missing_accuracy": 27.825,
+          "trainable_params_M": 0.003
+        },
+        "alt_frozen_attnprobe": {
+          "missing_avg_accuracy": 61.381249999999994,
+          "missing_avg_macro_f1": 61.35282248675777,
+          "missing_min_accuracy": 54.83749999999999,
+          "missing_direction_gap": 13.087500000000006,
+          "image_missing_accuracy": 67.925,
+          "text_missing_accuracy": 54.83749999999999,
+          "trainable_params_M": 0.003186
+        },
+        "alt_frozen_probe": {
+          "missing_avg_accuracy": 49.55,
+          "missing_avg_macro_f1": 49.43051638854464,
+          "missing_min_accuracy": 46.550000000000004,
+          "missing_direction_gap": 5.999999999999993,
+          "image_missing_accuracy": 52.55,
+          "text_missing_accuracy": 46.550000000000004,
+          "trainable_params_M": 0.002098
+        },
+        "alt_meanpool_lr": {
+          "missing_avg_accuracy": 18.21875,
+          "missing_avg_macro_f1": 17.85646458754809,
+          "missing_min_accuracy": 18.087500000000002,
+          "missing_direction_gap": 0.2624999999999993,
+          "image_missing_accuracy": 18.087500000000002,
+          "text_missing_accuracy": 18.35,
+          "trainable_params_M": 0.002096
+        },
+        "better_longer_s0": {
+          "missing_avg_accuracy": 79.8125,
+          "missing_avg_macro_f1": 79.80718142182084,
+          "missing_min_accuracy": 75.1,
+          "missing_direction_gap": 9.424999999999997,
+          "image_missing_accuracy": 84.52499999999999,
+          "text_missing_accuracy": 75.1,
+          "trainable_params_M": 0.00162
+        },
+        "better_moredata_s0": {
+          "missing_avg_accuracy": 79.55625,
+          "missing_avg_macro_f1": 79.54383337065664,
+          "missing_min_accuracy": 75.1,
+          "missing_direction_gap": 8.912500000000009,
+          "image_missing_accuracy": 84.0125,
+          "text_missing_accuracy": 75.1,
+          "trainable_params_M": 0.00162
+        },
+        "better_rank2": {
+          "missing_avg_accuracy": 79.80625,
+          "missing_avg_macro_f1": 79.81042138777534,
+          "missing_min_accuracy": 74.5375,
+          "missing_direction_gap": 10.537500000000009,
+          "image_missing_accuracy": 85.075,
+          "text_missing_accuracy": 74.5375,
+          "trainable_params_M": 0.002644
+        },
+        "brute_fullft": {
+          "missing_avg_accuracy": 0.0,
+          "missing_avg_macro_f1": 0.0,
+          "missing_min_accuracy": 0.0,
+          "missing_direction_gap": 100.0,
+          "image_missing_accuracy": 0.0,
+          "text_missing_accuracy": 0.0,
+          "trainable_params_M": 0.004
+        },
+        "brute_perscenario_lora": {
+          "missing_avg_accuracy": 0.0,
+          "missing_avg_macro_f1": 0.0,
+          "missing_min_accuracy": 0.0,
+          "missing_direction_gap": 100.0,
+          "image_missing_accuracy": 0.0,
+          "text_missing_accuracy": 0.0,
+          "trainable_params_M": 0.004
+        },
+        "brute_rawlr": {
+          "missing_avg_accuracy": 0.0,
+          "missing_avg_macro_f1": 0.0,
+          "missing_min_accuracy": 0.0,
+          "missing_direction_gap": 100.0,
+          "image_missing_accuracy": 0.0,
+          "text_missing_accuracy": 0.0,
+          "trainable_params_M": 0.004
+        },
+        "cmpt": {
+          "missing_avg_accuracy": 80.45625000000001,
+          "missing_avg_macro_f1": 80.45223171800498,
+          "missing_min_accuracy": 75.7,
+          "missing_direction_gap": 9.512500000000003,
+          "image_missing_accuracy": 85.2125,
+          "text_missing_accuracy": 75.7,
+          "trainable_params_M": 0.00162
+        },
+        "cmpt_no_align": {
+          "missing_avg_accuracy": 84.5375,
+          "missing_avg_macro_f1": 84.53018467663782,
+          "missing_min_accuracy": 79.425,
+          "missing_direction_gap": 10.224999999999994,
+          "image_missing_accuracy": 89.64999999999999,
+          "text_missing_accuracy": 79.425,
+          "trainable_params_M": 0.00162
+        },
+        "cmpt_no_align_s1": {
+          "missing_avg_accuracy": 84.1875,
+          "missing_avg_macro_f1": 84.17988480534495,
+          "missing_min_accuracy": 78.8125,
+          "missing_direction_gap": 10.75,
+          "image_missing_accuracy": 89.5625,
+          "text_missing_accuracy": 78.8125,
+          "trainable_params_M": 0.00162
+        },
+        "cmpt_no_align_s2": {
+          "missing_avg_accuracy": 84.60625,
+          "missing_avg_macro_f1": 84.59036993884638,
+          "missing_min_accuracy": 79.7375,
+          "missing_direction_gap": 9.737500000000011,
+          "image_missing_accuracy": 89.47500000000001,
+          "text_missing_accuracy": 79.7375,
+          "trainable_params_M": 0.00162
+        },
+        "cmpt_s1": {
+          "missing_avg_accuracy": 79.86875,
+          "missing_avg_macro_f1": 79.85816437647317,
+          "missing_min_accuracy": 73.8625,
+          "missing_direction_gap": 12.012500000000003,
+          "image_missing_accuracy": 85.875,
+          "text_missing_accuracy": 73.8625,
+          "trainable_params_M": 0.00162
+        },
+        "cmpt_s2": {
+          "missing_avg_accuracy": 79.75,
+          "missing_avg_macro_f1": 79.74576721165954,
+          "missing_min_accuracy": 76.0625,
+          "missing_direction_gap": 7.375,
+          "image_missing_accuracy": 83.4375,
+          "text_missing_accuracy": 76.0625,
+          "trainable_params_M": 0.00162
+        },
+        "modality_dropout": {
+          "missing_avg_accuracy": 69.875,
+          "missing_avg_macro_f1": 69.8890981493351,
+          "missing_min_accuracy": 64.8625,
+          "missing_direction_gap": 10.024999999999991,
+          "image_missing_accuracy": 74.88749999999999,
+          "text_missing_accuracy": 64.8625,
+          "trainable_params_M": 0.001556
+        },
+        "modality_dropout_s1": {
+          "missing_avg_accuracy": 68.75625000000001,
+          "missing_avg_macro_f1": 68.71512273068495,
+          "missing_min_accuracy": 63.9625,
+          "missing_direction_gap": 9.587500000000013,
+          "image_missing_accuracy": 73.55000000000001,
+          "text_missing_accuracy": 63.9625,
+          "trainable_params_M": 0.001556
+        },
+        "modality_dropout_s2": {
+          "missing_avg_accuracy": 68.48750000000001,
+          "missing_avg_macro_f1": 68.46215776599934,
+          "missing_min_accuracy": 63.0,
+          "missing_direction_gap": 10.975000000000009,
+          "image_missing_accuracy": 73.97500000000001,
+          "text_missing_accuracy": 63.0,
+          "trainable_params_M": 0.001556
+        },
+        "no_cmpt_baseline": {
+          "missing_avg_accuracy": 29.51875,
+          "missing_avg_macro_f1": 18.585077517182548,
+          "missing_min_accuracy": 25.7875,
+          "missing_direction_gap": 7.462499999999999,
+          "image_missing_accuracy": 33.25,
+          "text_missing_accuracy": 25.7875,
+          "trainable_params_M": 0.001556
+        },
+        "weaker_short": {
+          "missing_avg_accuracy": 67.93125,
+          "missing_avg_macro_f1": 67.83935822018825,
+          "missing_min_accuracy": 61.550000000000004,
+          "missing_direction_gap": 12.762499999999996,
+          "image_missing_accuracy": 74.3125,
+          "text_missing_accuracy": 61.550000000000004,
+          "trainable_params_M": 0.00162
+        }
+      }
+    },
+    "paired_token_complete_modality_scaled": {
+      "results": {
+        "alt_deepsets": {
+          "complete_accuracy": 50.275000000000006,
+          "complete_macro_f1": 50.16069674195644,
+          "trainable_params_M": 0.003
+        },
+        "alt_frozen_attnprobe": {
+          "complete_accuracy": 92.9375,
+          "complete_macro_f1": 92.93373012999511,
+          "trainable_params_M": 0.003186
+        },
+        "alt_frozen_probe": {
+          "complete_accuracy": 92.9375,
+          "complete_macro_f1": 92.93373012999511,
+          "trainable_params_M": 0.002098
+        },
+        "alt_meanpool_lr": {
+          "complete_accuracy": 26.337500000000002,
+          "complete_macro_f1": 26.096235745154665,
+          "trainable_params_M": 0.002096
+        },
+        "better_longer_s0": {
+          "complete_accuracy": 95.3,
+          "complete_macro_f1": 95.2906549158,
+          "trainable_params_M": 0.00162
+        },
+        "better_moredata_s0": {
+          "complete_accuracy": 95.45,
+          "complete_macro_f1": 95.44410626075422,
+          "trainable_params_M": 0.00162
+        },
+        "better_rank2": {
+          "complete_accuracy": 95.6125,
+          "complete_macro_f1": 95.60337139036348,
+          "trainable_params_M": 0.002644
+        },
+        "brute_fullft": {
+          "complete_accuracy": 0.0,
+          "complete_macro_f1": 0.0,
+          "trainable_params_M": 0.004
+        },
+        "brute_perscenario_lora": {
+          "complete_accuracy": 0.0,
+          "complete_macro_f1": 0.0,
+          "trainable_params_M": 0.004
+        },
+        "brute_rawlr": {
+          "complete_accuracy": 0.0,
+          "complete_macro_f1": 0.0,
+          "trainable_params_M": 0.004
+        },
+        "cmpt": {
+          "complete_accuracy": 95.1125,
+          "complete_macro_f1": 95.10478284547852,
+          "trainable_params_M": 0.00162
+        },
+        "cmpt_no_align": {
+          "complete_accuracy": 96.15,
+          "complete_macro_f1": 96.13809409185448,
+          "trainable_params_M": 0.00162
+        },
+        "cmpt_no_align_s1": {
+          "complete_accuracy": 96.28750000000001,
+          "complete_macro_f1": 96.27897189691905,
+          "trainable_params_M": 0.00162
+        },
+        "cmpt_no_align_s2": {
+          "complete_accuracy": 96.22500000000001,
+          "complete_macro_f1": 96.22135134913951,
+          "trainable_params_M": 0.00162
+        },
+        "cmpt_s1": {
+          "complete_accuracy": 95.5875,
+          "complete_macro_f1": 95.58235500823406,
+          "trainable_params_M": 0.00162
+        },
+        "cmpt_s2": {
+          "complete_accuracy": 95.125,
+          "complete_macro_f1": 95.12073820237636,
+          "trainable_params_M": 0.00162
+        },
+        "modality_dropout": {
+          "complete_accuracy": 92.03750000000001,
+          "complete_macro_f1": 92.03125340354102,
+          "trainable_params_M": 0.001556
+        },
+        "modality_dropout_s1": {
+          "complete_accuracy": 92.2,
+          "complete_macro_f1": 92.191933789679,
+          "trainable_params_M": 0.001556
+        },
+        "modality_dropout_s2": {
+          "complete_accuracy": 91.975,
+          "complete_macro_f1": 91.96851654994272,
+          "trainable_params_M": 0.001556
+        },
+        "no_cmpt_baseline": {
+          "complete_accuracy": 94.5125,
+          "complete_macro_f1": 94.50241215245556,
+          "trainable_params_M": 0.001556
+        },
+        "weaker_short": {
+          "complete_accuracy": 92.30000000000001,
+          "complete_macro_f1": 92.28176090352056,
+          "trainable_params_M": 0.00162
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "kind": "deepsets",
+  "trainable_params_eager": 3000,
+  "val": {
+    "complete": 34.85000228881836,
+    "image_missing": 22.25,
+    "text_missing": 21.649999618530273
+  }
+}

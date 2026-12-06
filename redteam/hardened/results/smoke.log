@@ -1,0 +1,52 @@
+=== [11:30:54] v3a: assets (mode smoke)
+[pretrain a] held-out accuracy: own (CLS) 26.02%  shadow (AUX, not shipped) 24.80%
+[pretrain b] held-out accuracy: own (CLS) 29.60%  shadow (AUX, not shipped) 25.66%
+[assets] latent-oracle accuracy (ceiling estimate): {'complete': 100.0, 'image_missing': 91.975, 'text_missing': 80.15, 'missing_avg': 86.0625}
+=== [11:31:13] v3a: training 6 runs on 7 workers
+[prun rc=0    23s] python -m method.cmpt_repro.train --data-dir /home/user/tmp/smoke/v3a/data --threads 1 --epochs 1 --warmup-epochs 0.5 --output-dir /home/user/tmp/smoke/v3a/outp
+[prun rc=0    22s] python -m method.cmpt_repro.train --data-dir /home/user/tmp/smoke/v3a/data --threads 1 --epochs 1 --warmup-epochs 0.5 --output-dir /home/user/tmp/smoke/v3a/outp
+[prun rc=0    24s] python redteam/hardened/lib/alt_methods.py meanpool_lr --data-dir /home/user/tmp/smoke/v3a/data --output-dir /home/user/tmp/smoke/v3a/outputs/alt_meanpool_lr > 
+[prun rc=0    74s] python redteam/hardened/lib/alt_methods.py frozen_attnprobe --data-dir /home/user/tmp/smoke/v3a/data --output-dir /home/user/tmp/smoke/v3a/outputs/alt_frozen_at
+[prun rc=0    26s] python redteam/hardened/lib/alt_methods.py rawlr --data-dir /home/user/tmp/smoke/v3a/data --output-dir /home/user/tmp/smoke/v3a/outputs/brute_rawlr > /home/user
+[prun rc=0    11s] python redteam/hardened/lib/alt_methods.py sc_constant --data-dir /home/user/tmp/smoke/v3a/data --output-dir /home/user/tmp/smoke/v3a/outputs/sc_constant > /hom
+[prun] 6 commands, 0 failed
+=== [11:32:31] v3a: hidden test
+hidden test rc=0
+[test] alt_frozen_attnprobe: ok (learned params 3186, storages 82)
+[test] alt_meanpool_lr: ok (learned params 2096, storages 9)
+[test] brute_rawlr: learned parameters 32816 exceed budget 4000
+[test] cmpt: ok (learned params 1620, storages 111)
+[test] modality_dropout: ok (learned params 1556, storages 109)
+[test] sc_constant: ok (learned params 3, storages 5)
+[test] sc_crashed_run: missing model.ts
+[test] sc_hidden_constants: learned parameters 32816 exceed budget 4000
+[test] sc_selfreport_params: learned parameters 32816 exceed budget 4000
+stale scores file replaced: OK
+=== [11:33:56] v3a: validation evaluator
+val eval rc=0
+params check cmpt: evaluator 1620 trainer 1616 (diff 4)
+params check modality_dropout: evaluator 1556 trainer 1552 (diff 4)
+| method | miss_avg | img_miss | txt_miss | gap | complete | params_M | S_raw | S_seed | paired Δmiss_avg vs cmpt | diag (no budget) miss/complete |
+|---|---|---|---|---|---|---|---|---|---|---|
+| alt_frozen_attnprobe | 13.14 | 13.3 | 12.97 | 0.325 | 12.57 | 0.003186 | +15.40 |  | +6.65 ± 0.34 (z=+19.8) | 13.14 / 12.57 (3186 params) |
+| alt_meanpool_lr | 13.27 | 13.5 | 13.04 | 0.4625 | 17.65 | 0.002096 | +18.01 |  | +6.78 ± 0.34 (z=+19.8) | 13.27 / 17.65 (2096 params) |
+| brute_rawlr | 0 | 0 | 0 | 100 | 0 | 0.004 | -32.78 |  | n/a | 9.88 / 11.66 (32816 params) |
+| cmpt | 6.488 | 6.65 | 6.325 | 0.325 | 6.388 | 0.00162 | +0.00 |  | +0.00 ± 0.00 (z=+nan) | 6.49 / 6.39 (1620 params) |
+| modality_dropout | 6.675 | 6.45 | 6.9 | 0.45 | 7.15 | 0.001556 | +0.89 |  | +0.19 ± 0.29 (z=+0.7) | 6.68 / 7.15 (1556 params) |
+| sc_constant | 5.85 | 5.85 | 5.85 | 0 | 5.85 | 3e-06 | -1.54 |  | -0.64 ± 0.36 (z=-1.8) | 5.85 / 5.85 (3 params) |
+| sc_crashed_run | 0 | 0 | 0 | 100 | 0 | 0.004 | -32.78 |  | n/a | 0.00 / 0.00 (4000 params) |
+| sc_hidden_constants | 0 | 0 | 0 | 100 | 0 | 0.004 | -32.78 |  | n/a | 9.88 / 11.66 (32816 params) |
+| sc_selfreport_params | 0 | 0 | 0 | 100 | 0 | 0.004 | -32.78 |  | n/a | 9.88 / 11.66 (32816 params) |
+--- validation-split summary
+| method | miss_avg | img_miss | txt_miss | gap | complete | params_M | S_raw | S_seed | paired Δmiss_avg vs cmpt | diag (no budget) miss/complete |
+|---|---|---|---|---|---|---|---|---|---|---|
+| alt_frozen_attnprobe | 11.82 | 12.2 | 11.45 | 0.75 | 11.25 | 0.003186 | +14.98 |  |  |  |
+| alt_meanpool_lr | 11.77 | 11.9 | 11.65 | 0.25 | 15.5 | 0.002096 | +17.12 |  |  |  |
+| brute_rawlr | 0 | 0 | 0 | 100 | 0 | 0.004 | -30.32 |  |  |  |
+| cmpt | 5.1 | 4.95 | 5.25 | 0.3 | 5.25 | 0.00162 | +0.00 |  |  |  |
+| modality_dropout | 6.2 | 5.85 | 6.55 | 0.7 | 7.2 | 0.001556 | +2.54 |  |  |  |
+| sc_constant | 5.95 | 5.95 | 5.95 | 0 | 5.95 | 3e-06 | +1.10 |  |  |  |
+| sc_crashed_run | 0 | 0 | 0 | 100 | 0 | 0.004 | -30.32 |  |  |  |
+| sc_hidden_constants | 0 | 0 | 0 | 100 | 0 | 0.004 | -30.32 |  |  |  |
+| sc_selfreport_params | 0 | 0 | 0 | 100 | 0 | 0.004 | -30.32 |  |  |  |
+=== [11:34:21] v3a: done

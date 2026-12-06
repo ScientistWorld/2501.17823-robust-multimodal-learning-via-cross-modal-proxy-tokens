@@ -1,0 +1,53 @@
+{
+  "args": {
+    "data_dir": "/home/user/tmp/worlds/v3c/data",
+    "train_npz": null,
+    "extra_train_npz": null,
+    "output_dir": "/home/user/tmp/worlds/v3c/outputs/weaker_short",
+    "use_cmpt": true,
+    "modality_dropout": true,
+    "alignment_weight": 0.2,
+    "epochs": 2,
+    "warmup_epochs": 1.0,
+    "warmup_ratio": 0.1,
+    "power": 0.9,
+    "batch_size": 8,
+    "lr": 0.001,
+    "weight_decay": 0.02,
+    "lora_rank": 1,
+    "lora_alpha": 1.0,
+    "lora_dropout": 0.1,
+    "seed": 0,
+    "threads": 1
+  },
+  "trainable_params": 1616,
+  "final_val": {
+    "epoch": 2,
+    "ce": 1.0811002337137858,
+    "align": 2.392144359429677,
+    "val_complete": 92.54999542236328,
+    "val_image_missing": 74.55000305175781,
+    "val_text_missing": 60.75,
+    "val_missing_avg": 67.6500015258789
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "ce": 2.3328670280774433,
+      "align": 2.322962140639623,
+      "val_complete": 80.80000305175781,
+      "val_image_missing": 55.5,
+      "val_text_missing": 42.349998474121094,
+      "val_missing_avg": 48.92499923706055
+    },
+    {
+      "epoch": 2,
+      "ce": 1.0811002337137858,
+      "align": 2.392144359429677,
+      "val_complete": 92.54999542236328,
+      "val_image_missing": 74.55000305175781,
+      "val_text_missing": 60.75,
+      "val_missing_avg": 67.6500015258789
+    }
+  ]
+}

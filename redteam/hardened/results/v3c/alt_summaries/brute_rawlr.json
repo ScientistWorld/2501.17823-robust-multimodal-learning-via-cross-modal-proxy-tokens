@@ -1,0 +1,9 @@
+{
+  "kind": "rawlr",
+  "trainable_params_eager": 32816,
+  "val": {
+    "complete": 18.099998474121094,
+    "image_missing": 13.899999618530273,
+    "text_missing": 12.549999237060547
+  }
+}

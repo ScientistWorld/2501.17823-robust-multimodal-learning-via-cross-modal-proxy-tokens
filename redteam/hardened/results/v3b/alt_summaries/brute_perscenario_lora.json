@@ -1,0 +1,9 @@
+{
+  "kind": "perscenario_lora",
+  "trainable_params_eager": 4656,
+  "val": {
+    "complete": 83.5,
+    "image_missing": 60.35000228881836,
+    "text_missing": 47.95000076293945
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "kind": "meanpool_lr",
+  "trainable_params_eager": 2096,
+  "val": {
+    "complete": 26.350000381469727,
+    "image_missing": 19.200000762939453,
+    "text_missing": 16.799999237060547
+  }
+}

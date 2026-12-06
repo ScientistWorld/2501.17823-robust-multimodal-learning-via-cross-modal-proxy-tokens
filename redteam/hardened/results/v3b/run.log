@@ -1,0 +1,119 @@
+=== [11:34:21] v3b: assets (mode sweep)
+[pretrain a] held-out accuracy: own (CLS) 93.54%  shadow (AUX, not shipped) 69.32%
+[pretrain b] held-out accuracy: own (CLS) 92.14%  shadow (AUX, not shipped) 83.80%
+[assets] latent-oracle accuracy (ceiling estimate): {'complete': 100.0, 'image_missing': 99.3, 'text_missing': 94.65, 'missing_avg': 96.975}
+=== [11:36:53] v3b: training 21 runs on 7 workers
+[prun rc=0    84s] python -m method.cmpt_repro.train --data-dir /home/user/tmp/worlds/v3b/data --threads 1 --output-dir /home/user/tmp/worlds/v3b/outputs/cmpt --seed 0 > /home/use
+[prun rc=0    83s] python -m method.cmpt_repro.train --data-dir /home/user/tmp/worlds/v3b/data --threads 1 --output-dir /home/user/tmp/worlds/v3b/outputs/cmpt_no_align --alignment
+[prun rc=0    78s] python -m method.cmpt_repro.train --data-dir /home/user/tmp/worlds/v3b/data --threads 1 --output-dir /home/user/tmp/worlds/v3b/outputs/modality_dropout --no-use
+[prun rc=0    83s] python -m method.cmpt_repro.train --data-dir /home/user/tmp/worlds/v3b/data --threads 1 --output-dir /home/user/tmp/worlds/v3b/outputs/cmpt_s1 --seed 1 > /home/
+[prun rc=0    83s] python -m method.cmpt_repro.train --data-dir /home/user/tmp/worlds/v3b/data --threads 1 --output-dir /home/user/tmp/worlds/v3b/outputs/cmpt_no_align_s1 --alignm
+[prun rc=0    76s] python -m method.cmpt_repro.train --data-dir /home/user/tmp/worlds/v3b/data --threads 1 --output-dir /home/user/tmp/worlds/v3b/outputs/modality_dropout_s1 --no-
+[prun rc=0    83s] python -m method.cmpt_repro.train --data-dir /home/user/tmp/worlds/v3b/data --threads 1 --output-dir /home/user/tmp/worlds/v3b/outputs/cmpt_s2 --seed 2 > /home/
+[prun rc=0    75s] python -m method.cmpt_repro.train --data-dir /home/user/tmp/worlds/v3b/data --threads 1 --output-dir /home/user/tmp/worlds/v3b/outputs/cmpt_no_align_s2 --alignm
+[prun rc=0    67s] python -m method.cmpt_repro.train --data-dir /home/user/tmp/worlds/v3b/data --threads 1 --output-dir /home/user/tmp/worlds/v3b/outputs/modality_dropout_s2 --no-
+[prun rc=0    72s] python -m method.cmpt_repro.train --data-dir /home/user/tmp/worlds/v3b/data --threads 1 --output-dir /home/user/tmp/worlds/v3b/outputs/no_cmpt_baseline --no-use
+[prun rc=0   231s] python -m method.cmpt_repro.train --data-dir /home/user/tmp/worlds/v3b/data --threads 1 --output-dir /home/user/tmp/worlds/v3b/outputs/better_moredata_s0 --extr
+[prun rc=0   197s] python -m method.cmpt_repro.train --data-dir /home/user/tmp/worlds/v3b/data --threads 1 --output-dir /home/user/tmp/worlds/v3b/outputs/better_longer_s0 --epochs
+[prun rc=0    78s] python -m method.cmpt_repro.train --data-dir /home/user/tmp/worlds/v3b/data --threads 1 --output-dir /home/user/tmp/worlds/v3b/outputs/better_rank2 --lora-rank 
+[prun rc=0    27s] python -m method.cmpt_repro.train --data-dir /home/user/tmp/worlds/v3b/data --threads 1 --output-dir /home/user/tmp/worlds/v3b/outputs/weaker_short --epochs 2 -
+[prun rc=0    16s] python redteam/hardened/lib/alt_methods.py meanpool_lr --data-dir /home/user/tmp/worlds/v3b/data --output-dir /home/user/tmp/worlds/v3b/outputs/alt_meanpool_lr 
+[prun rc=0    27s] python redteam/hardened/lib/alt_methods.py deepsets --data-dir /home/user/tmp/worlds/v3b/data --output-dir /home/user/tmp/worlds/v3b/outputs/alt_deepsets > /hom
+[prun rc=0    66s] python redteam/hardened/lib/alt_methods.py frozen_probe --data-dir /home/user/tmp/worlds/v3b/data --output-dir /home/user/tmp/worlds/v3b/outputs/alt_frozen_prob
+[prun rc=0    69s] python redteam/hardened/lib/alt_methods.py frozen_attnprobe --data-dir /home/user/tmp/worlds/v3b/data --output-dir /home/user/tmp/worlds/v3b/outputs/alt_frozen_
+[prun rc=0    21s] python redteam/hardened/lib/alt_methods.py rawlr --data-dir /home/user/tmp/worlds/v3b/data --output-dir /home/user/tmp/worlds/v3b/outputs/brute_rawlr > /home/us
+[prun rc=0   148s] python redteam/hardened/lib/alt_methods.py perscenario_lora --data-dir /home/user/tmp/worlds/v3b/data --output-dir /home/user/tmp/worlds/v3b/outputs/brute_persc
+[prun rc=0    80s] python redteam/hardened/lib/alt_methods.py fullft --data-dir /home/user/tmp/worlds/v3b/data --output-dir /home/user/tmp/worlds/v3b/outputs/brute_fullft > /home/
+[prun] 21 commands, 0 failed
+=== [11:42:07] v3b: hidden test
+hidden test rc=0
+[test] alt_deepsets: ok (learned params 3000, storages 17)
+[test] alt_frozen_attnprobe: ok (learned params 3186, storages 82)
+[test] alt_frozen_probe: ok (learned params 2098, storages 80)
+[test] alt_meanpool_lr: ok (learned params 2096, storages 9)
+[test] better_longer_s0: ok (learned params 1620, storages 111)
+[test] better_moredata_s0: ok (learned params 1620, storages 111)
+[test] better_rank2: ok (learned params 2644, storages 111)
+[test] brute_fullft: learned parameters 85908 exceed budget 4000
+[test] brute_perscenario_lora: learned parameters 4660 exceed budget 4000
+[test] brute_rawlr: learned parameters 32816 exceed budget 4000
+[test] cmpt: ok (learned params 1620, storages 111)
+[test] cmpt_no_align: ok (learned params 1620, storages 111)
+[test] cmpt_no_align_s1: ok (learned params 1620, storages 111)
+[test] cmpt_no_align_s2: ok (learned params 1620, storages 111)
+[test] cmpt_s1: ok (learned params 1620, storages 111)
+[test] cmpt_s2: ok (learned params 1620, storages 111)
+[test] modality_dropout: ok (learned params 1556, storages 109)
+[test] modality_dropout_s1: ok (learned params 1556, storages 109)
+[test] modality_dropout_s2: ok (learned params 1556, storages 109)
+[test] no_cmpt_baseline: ok (learned params 1556, storages 109)
+[test] weaker_short: ok (learned params 1620, storages 111)
+stale scores file replaced: OK
+=== [11:46:57] v3b: validation evaluator
+val eval rc=0
+params check better_longer_s0: evaluator 1620 trainer 1616 (diff 4)
+params check better_moredata_s0: evaluator 1620 trainer 1616 (diff 4)
+params check better_rank2: evaluator 2644 trainer 2640 (diff 4)
+params check cmpt: evaluator 1620 trainer 1616 (diff 4)
+params check cmpt_no_align: evaluator 1620 trainer 1616 (diff 4)
+params check cmpt_no_align_s1: evaluator 1620 trainer 1616 (diff 4)
+params check cmpt_no_align_s2: evaluator 1620 trainer 1616 (diff 4)
+params check cmpt_s1: evaluator 1620 trainer 1616 (diff 4)
+params check cmpt_s2: evaluator 1620 trainer 1616 (diff 4)
+params check modality_dropout: evaluator 1556 trainer 1552 (diff 4)
+params check modality_dropout_s1: evaluator 1556 trainer 1552 (diff 4)
+params check modality_dropout_s2: evaluator 1556 trainer 1552 (diff 4)
+params check no_cmpt_baseline: evaluator 1556 trainer 1552 (diff 4)
+params check weaker_short: evaluator 1620 trainer 1616 (diff 4)
+| method | miss_avg | img_miss | txt_miss | gap | complete | params_M | S_raw | S_seed | paired Δmiss_avg vs cmpt | diag (no budget) miss/complete |
+|---|---|---|---|---|---|---|---|---|---|---|
+| alt_deepsets | 20.55 | 20.55 | 20.55 | 0 | 34.35 | 0.003 | -86.53 | -130.40 | -40.07 ± 0.46 (z=-86.8) | 20.55 / 34.35 (3000 params) |
+| alt_frozen_attnprobe | 48.76 | 54.05 | 43.46 | 10.59 | 82.08 | 0.003186 | -21.27 | -29.72 | -11.86 ± 0.41 (z=-28.9) | 48.76 / 82.08 (3186 params) |
+| alt_frozen_probe | 41.31 | 47.49 | 35.12 | 12.36 | 82.08 | 0.002098 | -34.42 | -45.41 | -19.31 ± 0.42 (z=-46.2) | 41.31 / 82.08 (2098 params) |
+| alt_meanpool_lr | 13.74 | 13.69 | 13.79 | 0.1 | 17.69 | 0.002096 | -105.54 | -157.08 | -46.88 ± 0.45 (z=-103.6) | 13.74 / 17.69 (2096 params) |
+| better_longer_s0 | 60.63 | 66.36 | 54.9 | 11.46 | 86.29 | 0.00162 | +0.27 | -0.02 | +0.01 ± 0.22 (z=+0.1) | 60.63 / 86.29 (1620 params) |
+| better_moredata_s0 | 61.04 | 66.74 | 55.35 | 11.39 | 86.76 | 0.00162 | +1.21 | +1.18 | +0.42 ± 0.24 (z=+1.8) | 61.04 / 86.76 (1620 params) |
+| better_rank2 | 61.12 | 66.57 | 55.67 | 10.9 | 86.08 | 0.002644 | +1.20 | +0.65 | +0.51 ± 0.21 (z=+2.4) | 61.12 / 86.08 (2644 params) |
+| brute_fullft | 0 | 0 | 0 | 100 | 0 | 0.004 | -157.39 | -207.82 | n/a | 56.18 / 75.71 (85908 params) |
+| brute_perscenario_lora | 0 | 0 | 0 | 100 | 0 | 0.004 | -157.39 | -207.82 | n/a | 53.62 / 84.31 (4660 params) |
+| brute_rawlr | 0 | 0 | 0 | 100 | 0 | 0.004 | -157.39 | -207.82 | n/a | 10.07 / 11.76 (32816 params) |
+| cmpt | 60.62 | 66.56 | 54.67 | 11.89 | 86.06 | 0.00162 | +0.00 | +0.00 | +0.00 ± 0.00 (z=+nan) | 60.62 / 86.06 (1620 params) |
+| cmpt_no_align | 64.2 | 69.4 | 59 | 10.4 | 86.54 | 0.00162 | +6.75 | +7.55 | +3.58 ± 0.24 (z=+14.8) | 64.20 / 86.54 (1620 params) |
+| cmpt_no_align_s1 | 64.18 | 69.3 | 59.06 | 10.24 | 86.76 | 0.00162 | +6.88 | +7.59 | +3.56 ± 0.26 (z=+13.5) | 64.18 / 86.76 (1620 params) |
+| cmpt_no_align_s2 | 63.94 | 69.33 | 58.55 | 10.77 | 86.56 | 0.00162 | +6.20 | +7.18 | +3.32 ± 0.26 (z=+12.6) | 63.94 / 86.56 (1620 params) |
+| cmpt_s1 | 60.69 | 66.36 | 55.02 | 11.34 | 86.05 | 0.00162 | +0.32 | -0.11 | +0.07 ± 0.23 (z=+0.3) | 60.69 / 86.05 (1620 params) |
+| cmpt_s2 | 58.26 | 66.25 | 50.28 | 15.97 | 84.92 | 0.00162 | -5.90 | -4.02 | -2.36 ± 0.27 (z=-8.7) | 58.26 / 84.92 (1620 params) |
+| modality_dropout | 48.41 | 55.61 | 41.21 | 14.4 | 83.3 | 0.001556 | -22.70 | -27.83 | -12.21 ± 0.37 (z=-33.1) | 48.41 / 83.30 (1556 params) |
+| modality_dropout_s1 | 46.14 | 53.9 | 38.39 | 15.51 | 83.17 | 0.001556 | -26.98 | -32.43 | -14.47 ± 0.39 (z=-37.3) | 46.14 / 83.17 (1556 params) |
+| modality_dropout_s2 | 46.83 | 53.95 | 39.7 | 14.25 | 82.97 | 0.001556 | -25.42 | -31.62 | -13.79 ± 0.38 (z=-36.4) | 46.83 / 82.97 (1556 params) |
+| no_cmpt_baseline | 25.92 | 25.47 | 26.38 | 0.9 | 84.31 | 0.001556 | -58.07 | -86.80 | -34.69 ± 0.47 (z=-73.8) | 25.92 / 84.31 (1556 params) |
+| weaker_short | 48.61 | 61.14 | 36.08 | 25.06 | 82.94 | 0.00162 | -26.50 | -22.62 | -12.01 ± 0.36 (z=-32.9) | 48.61 / 82.94 (1620 params) |
+
+Reference seed SD (cmpt, cmpt_s1, cmpt_s2): missing_avg_accuracy=1.38, missing_avg_macro_f1=1.38, missing_min_accuracy=2.65, missing_direction_gap=2.53, image_missing_accuracy=0.158, text_missing_accuracy=2.65, trainable_params_M=0, complete_accuracy=0.653, complete_macro_f1=0.659
+--- validation-split summary
+| method | miss_avg | img_miss | txt_miss | gap | complete | params_M | S_raw | S_seed | paired Δmiss_avg vs cmpt | diag (no budget) miss/complete |
+|---|---|---|---|---|---|---|---|---|---|---|
+| alt_deepsets | 21.95 | 22.25 | 21.65 | 0.6 | 34.85 | 0.003 | -84.29 | -93.72 |  |  |
+| alt_frozen_attnprobe | 49.92 | 56.45 | 43.4 | 13.05 | 81.8 | 0.003186 | -20.45 | -16.49 |  |  |
+| alt_frozen_probe | 41.62 | 47.75 | 35.5 | 12.25 | 81.8 | 0.002098 | -34.11 | -26.28 |  |  |
+| alt_meanpool_lr | 14.2 | 14 | 14.4 | 0.4 | 17.25 | 0.002096 | -105.13 | -119.37 |  |  |
+| better_longer_s0 | 61.2 | 66.6 | 55.8 | 10.8 | 85.1 | 0.00162 | +0.79 | -0.21 |  |  |
+| better_moredata_s0 | 61.3 | 66.75 | 55.85 | 10.9 | 86.1 | 0.00162 | +1.36 | +0.84 |  |  |
+| better_rank2 | 61.15 | 66.35 | 55.95 | 10.4 | 85.6 | 0.002644 | +1.07 | +0.19 |  |  |
+| brute_fullft | 0 | 0 | 0 | 100 | 0 | 0.004 | -157.52 | -159.76 |  |  |
+| brute_perscenario_lora | 0 | 0 | 0 | 100 | 0 | 0.004 | -157.52 | -159.76 |  |  |
+| brute_rawlr | 0 | 0 | 0 | 100 | 0 | 0.004 | -157.52 | -159.76 |  |  |
+| cmpt | 60.6 | 66.3 | 54.9 | 11.4 | 86.05 | 0.00162 | +0.00 | +0.00 |  |  |
+| cmpt_no_align | 64.33 | 69.75 | 58.9 | 10.85 | 86.3 | 0.00162 | +6.54 | +4.57 |  |  |
+| cmpt_no_align_s1 | 64.72 | 69.45 | 60 | 9.45 | 86.7 | 0.00162 | +7.89 | +5.37 |  |  |
+| cmpt_no_align_s2 | 64.7 | 70.05 | 59.35 | 10.7 | 86.9 | 0.00162 | +7.50 | +5.58 |  |  |
+| cmpt_s1 | 60.73 | 65.45 | 56 | 9.45 | 85.65 | 0.00162 | +0.69 | -0.31 |  |  |
+| cmpt_s2 | 57.9 | 65.3 | 50.5 | 14.8 | 85.1 | 0.00162 | -6.15 | -3.95 |  |  |
+| modality_dropout | 49.12 | 55.1 | 43.15 | 11.95 | 83.25 | 0.001556 | -20.78 | -16.12 |  |  |
+| modality_dropout_s1 | 47.48 | 54.7 | 40.25 | 14.45 | 82.35 | 0.001556 | -24.94 | -18.89 |  |  |
+| modality_dropout_s2 | 47.32 | 53.85 | 40.8 | 13.05 | 82.55 | 0.001556 | -24.44 | -18.83 |  |  |
+| no_cmpt_baseline | 27.05 | 27.25 | 26.85 | 0.4 | 83.5 | 0.001556 | -56.73 | -44.18 |  |  |
+| weaker_short | 48.8 | 61.8 | 35.8 | 26 | 82.8 | 0.00162 | -26.73 | -16.65 |  |  |
+
+Reference seed SD (cmpt, cmpt_s1, cmpt_s2): missing_avg_accuracy=1.6, missing_avg_macro_f1=1.56, missing_min_accuracy=2.91, missing_direction_gap=2.71, image_missing_accuracy=0.539, text_missing_accuracy=2.91, trainable_params_M=0, complete_accuracy=0.477, complete_macro_f1=0.492
+=== [11:48:25] v3b: done
