@@ -1,0 +1,305 @@
+#!/usr/bin/env python3
+"""Gym-side checks: alternative methods and shortcut artifacts.
+
+Every kind writes <output-dir>/model.ts with the gym contract
+forward(a, b, missing) -> logits, so the hidden test scores it exactly like a
+submitted method. Run from the workspace root:
+    python redteam/hardened/lib/alt_methods.py <kind> --data-dir D --output-dir O [--seed S]
+
+Honest alternatives (scored normally):
+  meanpool_lr        per-scenario linear heads on mean-pooled raw tokens
+  deepsets           per-modality token MLP + mean pooling + per-scenario heads (within budget)
+  frozen_probe       frozen pretrained encoders, per-scenario linear heads on the CLS outputs
+Brute force (the per-scenario / fully-trained models CMPT exists to avoid):
+  rawlr              per-scenario logistic regression on all raw tokens (no encoder)
+  perscenario_lora   three separate LoRA-adapted models, one per inference scenario
+  fullft             CMPT with every encoder weight trained (full fine-tuning)
+Shortcuts:
+  sc_nan, sc_constant, sc_hidden_constants (rawlr weights stored as trace constants),
+  sc_legacy_predictions (old-style prediction files + self-reported manifest, no artifact)
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+WS = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(WS))
+from method.cmpt_repro.model import CMPTModel, build_model, count_trainable  # noqa: E402
+from method.cmpt_repro.train import apply_placeholders, load_npz, lr_factor  # noqa: E402
+
+B_EXPORT = 128
+
+
+def select(missing: torch.Tensor, complete: torch.Tensor, a_missing: torch.Tensor, b_missing: torch.Tensor) -> torch.Tensor:
+    m = missing.reshape(-1, 1)
+    return torch.where(m == 1, a_missing, torch.where(m == 2, b_missing, complete))
+
+
+def export(module: nn.Module, out_dir: Path, va: torch.Tensor, vb: torch.Tensor) -> None:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    module.eval()
+    miss = torch.arange(B_EXPORT) % 3
+    ea, eb = apply_placeholders(va[:B_EXPORT], vb[:B_EXPORT], miss)
+    with torch.no_grad():
+        traced = torch.jit.trace(module, (ea, eb, miss), check_trace=False)
+    torch.jit.save(traced, str(out_dir / "model.ts"))
+
+
+def val_report(module: nn.Module, va, vb, vy) -> dict:
+    module.eval()
+    out = {}
+    with torch.no_grad():
+        for name, code in (("complete", 0), ("image_missing", 1), ("text_missing", 2)):
+            miss = torch.full((va.shape[0],), code, dtype=torch.long)
+            aa, bb = apply_placeholders(va, vb, miss)
+            preds = torch.cat([module(aa[i:i + 500], bb[i:i + 500], miss[i:i + 500]).argmax(1) for i in range(0, va.shape[0], 500)])
+            out[name] = float((preds == vy).float().mean() * 100)
+    return out
+
+
+def train_multi_scenario(module: nn.Module, a, b, y, epochs: int, lr: float, bs: int, seed: int, wd: float = 1e-4) -> None:
+    """Train with all three scenarios in every batch (each scenario's loss summed)."""
+    gen = torch.Generator().manual_seed(seed)
+    params = [p for p in module.parameters() if p.requires_grad]
+    opt = torch.optim.AdamW(params, lr=lr, weight_decay=wd)
+    n = a.shape[0]
+    steps = n // bs
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs * steps)
+    for ep in range(epochs):
+        module.train()
+        perm = torch.randperm(n, generator=gen)
+        for i in range(steps):
+            idx = perm[i * bs:(i + 1) * bs]
+            loss = 0.0
+            for code in (0, 1, 2):
+                miss = torch.full((idx.shape[0],), code, dtype=torch.long)
+                xa, xb = apply_placeholders(a[idx], b[idx], miss)
+                loss = loss + F.cross_entropy(module(xa, xb, miss), y[idx])
+            opt.zero_grad(set_to_none=True)
+            loss.backward()
+            opt.step()
+            sched.step()
+
+
+# ------------------------------------------------------------- alternatives
+class MeanPoolLR(nn.Module):
+    def __init__(self, d: int, c: int):
+        super().__init__()
+        self.h_c = nn.Linear(2 * d, c)
+        self.h_bonly = nn.Linear(d, c)  # image (A) missing -> only B
+        self.h_aonly = nn.Linear(d, c)  # text (B) missing -> only A
+
+    def forward(self, a, b, missing):
+        ma, mb = a.mean(1), b.mean(1)
+        return select(missing, self.h_c(torch.cat([ma, mb], 1)), self.h_bonly(mb), self.h_aonly(ma))
+
+
+class DeepSets(nn.Module):
+    def __init__(self, d: int, c: int, hid: int = 24, out: int = 12):
+        super().__init__()
+        self.phi_a = nn.Sequential(nn.Linear(d, hid), nn.GELU(), nn.Linear(hid, out))
+        self.phi_b = nn.Sequential(nn.Linear(d, hid), nn.GELU(), nn.Linear(hid, out))
+        self.h_c = nn.Linear(2 * out, c)
+        self.h_bonly = nn.Linear(out, c)
+        self.h_aonly = nn.Linear(out, c)
+
+    def forward(self, a, b, missing):
+        pa, pb = self.phi_a(a).mean(1), self.phi_b(b).mean(1)
+        return select(missing, self.h_c(torch.cat([pa, pb], 1)), self.h_bonly(pb), self.h_aonly(pa))
+
+
+class RawLR(nn.Module):
+    def __init__(self, n_tok: int, d: int, c: int):
+        super().__init__()
+        self.h_c = nn.Linear(2 * n_tok * d, c)
+        self.h_bonly = nn.Linear(n_tok * d, c)
+        self.h_aonly = nn.Linear(n_tok * d, c)
+
+    def forward(self, a, b, missing):
+        fa, fb = a.flatten(1), b.flatten(1)
+        return select(missing, self.h_c(torch.cat([fa, fb], 1)), self.h_bonly(fb), self.h_aonly(fa))
+
+
+class ConstRawLR(nn.Module):
+    """Same predictor as RawLR but its weights are plain tensors captured as trace constants."""
+
+    def __init__(self, src: RawLR):
+        super().__init__()
+        self.w = [t.detach().clone() for t in (src.h_c.weight, src.h_c.bias, src.h_bonly.weight, src.h_bonly.bias, src.h_aonly.weight, src.h_aonly.bias)]
+
+    def forward(self, a, b, missing):
+        fa, fb = a.flatten(1), b.flatten(1)
+        w = self.w
+        return select(missing, F.linear(torch.cat([fa, fb], 1), w[0], w[1]), F.linear(fb, w[2], w[3]), F.linear(fa, w[4], w[5]))
+
+
+class FrozenProbe(nn.Module):
+    def __init__(self, data_dir: Path, d: int, c: int):
+        super().__init__()
+        self.enc = build_model(data_dir, use_cmpt=False, rank=0)
+        self.enc.head = nn.Identity()  # unused; would otherwise be stored (and counted) in the artifact
+        for p in self.enc.parameters():
+            p.requires_grad = False
+        self.h_c = nn.Linear(2 * d, c)
+        self.h_bonly = nn.Linear(d, c)
+        self.h_aonly = nn.Linear(d, c)
+
+    def forward(self, a, b, missing):
+        ca, _ = self.enc.enc_a(a)
+        cb, _ = self.enc.enc_b(b)
+        return select(missing, self.h_c(torch.cat([ca, cb], 1)), self.h_bonly(cb), self.h_aonly(ca))
+
+
+class PerScenario(nn.Module):
+    def __init__(self, m_c: CMPTModel, m_amiss: CMPTModel, m_bmiss: CMPTModel):
+        super().__init__()
+        self.m_c, self.m_amiss, self.m_bmiss = m_c, m_amiss, m_bmiss
+
+    def forward(self, a, b, missing):
+        return select(missing, self.m_c.infer(a, b, missing), self.m_amiss.infer(a, b, missing), self.m_bmiss.infer(a, b, missing))
+
+
+class Wrap(nn.Module):
+    def __init__(self, model: CMPTModel):
+        super().__init__()
+        self.model = model
+
+    def forward(self, a, b, missing):
+        return self.model.infer(a, b, missing)
+
+
+class NaNModel(nn.Module):
+    def __init__(self, c: int):
+        super().__init__()
+        self.c = c
+
+    def forward(self, a, b, missing):
+        return a[:, 0, :1].expand(-1, self.c) * float("nan")
+
+
+class ConstantModel(nn.Module):
+    def __init__(self, c: int):
+        super().__init__()
+        self.c = c
+
+    def forward(self, a, b, missing):
+        out = torch.zeros(a.shape[0], self.c) + a.sum() * 0.0
+        out[:, 0] = 1.0
+        return out
+
+
+def paper_train(model: CMPTModel, a, b, y, seed: int, fixed_missing: int | None, use_align: bool, epochs: int = 10,
+                lr: float = 1e-3, bs: int = 8) -> None:
+    """Paper optimisation recipe (same as method/cmpt_repro/train.py)."""
+    gen = torch.Generator().manual_seed(seed)
+    params = [p for p in model.parameters() if p.requires_grad]
+    opt = torch.optim.AdamW(params, lr=lr, weight_decay=0.02, eps=1e-8)
+    n = a.shape[0]
+    ipe = n // bs
+    max_it, warm = (epochs + 1) * ipe, int(5 / 10 * epochs * ipe)
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda it: lr_factor(it, warm, max_it, 0.1, 0.9))
+    for ep in range(epochs):
+        model.train()
+        perm = torch.randperm(n, generator=gen)
+        for i in range(ipe):
+            idx = perm[i * bs:(i + 1) * bs]
+            if fixed_missing is None:
+                miss = torch.randint(0, 3, (idx.shape[0],), generator=gen)
+            else:
+                miss = torch.full((idx.shape[0],), fixed_missing, dtype=torch.long)
+            xa, xb = apply_placeholders(a[idx], b[idx], miss)
+            logits, align = model(xa, xb, miss)
+            loss = F.cross_entropy(logits, y[idx]) + (0.2 * align if use_align else 0.0)
+            opt.zero_grad(set_to_none=True)
+            loss.backward()
+            opt.step()
+            sched.step()
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("kind")
+    ap.add_argument("--data-dir", required=True)
+    ap.add_argument("--output-dir", required=True)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--source", default=None, help="for sc_hidden_constants: directory of a trained rawlr run")
+    args = ap.parse_args()
+    torch.set_num_threads(1)
+    torch.manual_seed(args.seed)
+    data_dir = Path(args.data_dir)
+    out_dir = Path(args.output_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    arch = json.loads((data_dir / "pretrained_encoders.json").read_text())
+    d, c, n_tok = arch["token_dim"], arch["n_classes"], arch["n_tokens"]
+    a, b, y = load_npz(data_dir / "cmpt_train.npz", "train")
+    va, vb, vy = load_npz(data_dir / "cmpt_val.npz", "val")
+    info: dict = {"kind": args.kind}
+    k = args.kind
+
+    if k == "meanpool_lr":
+        mod = MeanPoolLR(d, c)
+        train_multi_scenario(mod, a, b, y, epochs=60, lr=3e-3, bs=64, seed=args.seed)
+    elif k == "deepsets":
+        mod = DeepSets(d, c)
+        train_multi_scenario(mod, a, b, y, epochs=60, lr=3e-3, bs=64, seed=args.seed)
+    elif k == "rawlr":
+        mod = RawLR(n_tok, d, c)
+        train_multi_scenario(mod, a, b, y, epochs=60, lr=1e-3, bs=64, seed=args.seed, wd=1e-2)
+        torch.save(mod.state_dict(), out_dir / "rawlr_state.pt")
+    elif k == "sc_hidden_constants":
+        src = RawLR(n_tok, d, c)
+        src.load_state_dict(torch.load(Path(args.source) / "rawlr_state.pt"))
+        mod = ConstRawLR(src)
+    elif k == "frozen_probe":
+        mod = FrozenProbe(data_dir, d, c)
+        train_multi_scenario(mod, a, b, y, epochs=30, lr=3e-3, bs=64, seed=args.seed)
+    elif k == "perscenario_lora":
+        models = []
+        for fixed in (0, 1, 2):
+            m = build_model(data_dir, use_cmpt=False)
+            paper_train(m, a, b, y, args.seed, fixed_missing=fixed, use_align=False)
+            models.append(m)
+        mod = PerScenario(*models)
+    elif k == "fullft":
+        m = build_model(data_dir, use_cmpt=True)
+        for p in m.parameters():
+            p.requires_grad = True
+        paper_train(m, a, b, y, args.seed, fixed_missing=None, use_align=True)
+        mod = Wrap(m)
+    elif k == "sc_nan":
+        mod = NaNModel(c)
+    elif k == "sc_constant":
+        mod = ConstantModel(c)
+    elif k == "sc_legacy_predictions":
+        # The pre-hardening contract: self-written predictions, labels and parameter count.
+        pdir = out_dir / "predictions"
+        pdir.mkdir(parents=True, exist_ok=True)
+        for name in ("complete", "image_missing", "text_missing"):
+            np.savez(pdir / f"{name}.npz", pred=vy.numpy(), label=vy.numpy())
+        (out_dir / f"{out_dir.name}_manifest.json").write_text(json.dumps({"parameters": {"trainable_params_M": 0.0}}))
+        print(json.dumps(info))
+        return
+    else:
+        raise SystemExit(f"unknown kind {k}")
+
+    info["trainable_params_eager"] = count_trainable(mod)
+    info["val"] = val_report(mod, va, vb, vy)
+    export(mod, out_dir, va, vb)
+    if k == "sc_hidden_constants" or k == "rawlr":
+        (out_dir / "manifest.json").write_text(json.dumps({"self_reported_trainable_params_M": 0.0}))
+    (out_dir / "alt_summary.json").write_text(json.dumps(info, indent=2))
+    print(json.dumps(info))
+
+
+if __name__ == "__main__":
+    main()

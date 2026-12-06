@@ -1,128 +1,189 @@
+"""Compact CMPT (cross-modal proxy tokens) on frozen pretrained token encoders.
+
+Paper computation (arXiv 2501.17823, Sec. 3):
+  * Eq. 2: each modality's input is [CMPT_m, CLS_m, tokens_m].
+  * Eq. 3: the pretrained encoder is frozen and adapted with rank-1 LoRA on the
+    query/key/value/output projections of every attention block.
+  * Eq. 4: alignment loss = MSE(CMPT_a, CLS_b) + MSE(CMPT_b, CLS_a) on samples
+    where both modalities are present.
+  * Eq. 5: gating + additive fusion: CLS_a + CLS_b if complete,
+    CLS_b + CMPT_b if a is missing, CLS_a + CMPT_a if b is missing.
+  * Eq. 6: linear classifier head on the fused token.
+The frozen encoder weights (including the pretrained CLS token) are loaded from
+data/pretrained_encoders.npz.
+"""
+
 from __future__ import annotations
 
+import json
 import math
+from pathlib import Path
 
+import numpy as np
 import torch
 from torch import nn
 from torch.nn import functional as F
 
 
 class LoRALinear(nn.Module):
-    """Frozen linear layer with trainable low-rank adapter."""
+    """Frozen linear layer plus a trainable low-rank update (peft-style, scaling alpha/r)."""
 
-    def __init__(self, in_features: int, out_features: int, rank: int = 1, dropout: float = 0.1):
+    def __init__(self, in_features: int, out_features: int, rank: int = 1, alpha: float = 1.0, dropout: float = 0.1):
         super().__init__()
         self.base = nn.Linear(in_features, out_features)
-        for param in self.base.parameters():
-            param.requires_grad = False
+        for p in self.base.parameters():
+            p.requires_grad = False
         self.rank = rank
+        self.scaling = alpha / rank if rank > 0 else 0.0
         self.dropout = nn.Dropout(dropout)
-        self.lora_a = nn.Parameter(torch.empty(rank, in_features))
-        self.lora_b = nn.Parameter(torch.zeros(out_features, rank))
-        nn.init.kaiming_uniform_(self.lora_a, a=math.sqrt(5))
+        if rank > 0:
+            self.lora_a = nn.Parameter(torch.empty(rank, in_features))
+            self.lora_b = nn.Parameter(torch.zeros(out_features, rank))
+            nn.init.kaiming_uniform_(self.lora_a, a=math.sqrt(5))
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        adapted = F.linear(F.linear(self.dropout(x), self.lora_a), self.lora_b)
-        return self.base(x) + adapted
+        out = self.base(x)
+        if self.rank > 0:
+            out = out + (self.dropout(x) @ self.lora_a.t() @ self.lora_b.t()) * self.scaling
+        return out
 
 
-class FrozenLoRABlock(nn.Module):
-    def __init__(self, dim: int, heads: int = 4, rank: int = 1, dropout: float = 0.1):
+class Block(nn.Module):
+    def __init__(self, dim: int, heads: int, ffn: int, eps: float, rank: int, alpha: float, dropout: float):
         super().__init__()
         self.heads = heads
         self.head_dim = dim // heads
-        self.scale = self.head_dim**-0.5
-        self.q = LoRALinear(dim, dim, rank, dropout)
-        self.k = LoRALinear(dim, dim, rank, dropout)
-        self.v = LoRALinear(dim, dim, rank, dropout)
-        self.o = LoRALinear(dim, dim, rank, dropout)
-        self.norm1 = nn.LayerNorm(dim)
-        self.norm2 = nn.LayerNorm(dim)
-        self.ffn = nn.Sequential(nn.Linear(dim, dim * 2), nn.GELU(), nn.Linear(dim * 2, dim))
-        for param in self.ffn.parameters():
-            param.requires_grad = False
-        for param in self.norm1.parameters():
-            param.requires_grad = False
-        for param in self.norm2.parameters():
-            param.requires_grad = False
+        self.norm1 = nn.LayerNorm(dim, eps=eps)
+        self.q = LoRALinear(dim, dim, rank, alpha, dropout)
+        self.k = LoRALinear(dim, dim, rank, alpha, dropout)
+        self.v = LoRALinear(dim, dim, rank, alpha, dropout)
+        self.o = LoRALinear(dim, dim, rank, alpha, dropout)
+        self.norm2 = nn.LayerNorm(dim, eps=eps)
+        self.ffn1 = nn.Linear(dim, ffn)
+        self.ffn2 = nn.Linear(ffn, dim)
+        for mod in (self.norm1, self.norm2, self.ffn1, self.ffn2):
+            for p in mod.parameters():
+                p.requires_grad = False
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        bsz, seq_len, dim = x.shape
+        bsz, seq, dim = x.shape
         h = self.norm1(x)
-        q = self.q(h).view(bsz, seq_len, self.heads, self.head_dim).transpose(1, 2)
-        k = self.k(h).view(bsz, seq_len, self.heads, self.head_dim).transpose(1, 2)
-        v = self.v(h).view(bsz, seq_len, self.heads, self.head_dim).transpose(1, 2)
-        attn = (q @ k.transpose(-2, -1)) * self.scale
-        attn = attn.softmax(dim=-1)
-        out = (attn @ v).transpose(1, 2).reshape(bsz, seq_len, dim)
+        q = self.q(h).reshape(bsz, seq, self.heads, self.head_dim).transpose(1, 2)
+        k = self.k(h).reshape(bsz, seq, self.heads, self.head_dim).transpose(1, 2)
+        v = self.v(h).reshape(bsz, seq, self.heads, self.head_dim).transpose(1, 2)
+        att = torch.softmax((q @ k.transpose(-2, -1)) * (self.head_dim ** -0.5), dim=-1)
+        out = (att @ v).transpose(1, 2).reshape(bsz, seq, dim)
         x = x + self.o(out)
-        return x + self.ffn(self.norm2(x))
+        return x + self.ffn2(F.gelu(self.ffn1(self.norm2(x))))
 
 
-class ModalityEncoder(nn.Module):
-    def __init__(self, dim: int, layers: int = 2, rank: int = 1):
+class Encoder(nn.Module):
+    """Frozen pretrained token encoder with an optional learnable CMPT token."""
+
+    def __init__(self, arch: dict, use_cmpt: bool, rank: int, alpha: float, dropout: float):
         super().__init__()
-        self.cls = nn.Parameter(torch.zeros(1, 1, dim), requires_grad=False)
-        self.cmpt = nn.Parameter(torch.zeros(1, 1, dim))
-        nn.init.normal_(self.cmpt, std=0.02)
-        self.blocks = nn.ModuleList([FrozenLoRABlock(dim, rank=rank) for _ in range(layers)])
+        d = arch["dim"]
+        self.use_cmpt = use_cmpt
+        self.cls = nn.Parameter(torch.zeros(1, 1, d), requires_grad=False)
+        if use_cmpt:
+            self.cmpt = nn.Parameter(torch.randn(1, 1, d) * 0.02)
+        self.blocks = nn.ModuleList(
+            [Block(d, arch["heads"], arch["ffn"], arch["ln_eps"], rank, alpha, dropout) for _ in range(arch["layers"])]
+        )
+        self.norm_out = nn.LayerNorm(d, eps=arch["ln_eps"])
+        for p in self.norm_out.parameters():
+            p.requires_grad = False
 
-    def forward(self, tokens: torch.Tensor, enable_cmpt: bool = True) -> tuple[torch.Tensor, torch.Tensor]:
+    def forward(self, tokens: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         bsz = tokens.shape[0]
         cls = self.cls.expand(bsz, -1, -1)
-        if enable_cmpt:
-            cmpt = self.cmpt.expand(bsz, -1, -1)
-            x = torch.cat([cmpt, cls, tokens], dim=1)
+        if self.use_cmpt:
+            x = torch.cat([self.cmpt.expand(bsz, -1, -1), cls, tokens], dim=1)
         else:
             x = torch.cat([cls, tokens], dim=1)
-        for block in self.blocks:
-            x = block(x)
-        if enable_cmpt:
+        for blk in self.blocks:
+            x = blk(x)
+        x = self.norm_out(x)
+        if self.use_cmpt:
             return x[:, 1], x[:, 0]
-        zeros = torch.zeros_like(x[:, 0])
-        return x[:, 0], zeros
+        return x[:, 0], x[:, 0]
+
+    def load_frozen(self, state: dict[str, np.ndarray], prefix: str) -> None:
+        own = dict(self.named_parameters())
+        mapping = {"cls": "cls", "norm_out.weight": "norm_out.weight", "norm_out.bias": "norm_out.bias"}
+        for i in range(len(self.blocks)):
+            for part in ("norm1", "norm2", "ffn1", "ffn2"):
+                for wb in ("weight", "bias"):
+                    mapping[f"blocks.{i}.{part}.{wb}"] = f"blocks.{i}.{part}.{wb}"
+            for part in ("q", "k", "v", "o"):
+                for wb in ("weight", "bias"):
+                    mapping[f"blocks.{i}.{part}.{wb}"] = f"blocks.{i}.{part}.base.{wb}"
+        for src, dst in mapping.items():
+            arr = state[f"{prefix}.{src}"]
+            with torch.no_grad():
+                own[dst].copy_(torch.from_numpy(np.ascontiguousarray(arr, dtype=np.float32)))
 
 
-class CMPTClassifier(nn.Module):
-    """Two-modality CMPT model with paper-style gating and additive fusion."""
+class CMPTModel(nn.Module):
+    """Two-modality classifier. use_cmpt=False gives the paper's no-CMPT baselines,
+    where a missing modality is encoded from its zero placeholder and fused as usual."""
 
-    def __init__(self, dim: int, n_classes: int, rank: int = 1, enable_cmpt: bool = True):
+    def __init__(self, arch: dict, n_classes: int, use_cmpt: bool = True, rank: int = 1, alpha: float = 1.0, dropout: float = 0.1):
         super().__init__()
-        self.enable_cmpt = enable_cmpt
-        self.mod_a = ModalityEncoder(dim, rank=rank)
-        self.mod_b = ModalityEncoder(dim, rank=rank)
-        self.classifier = nn.Linear(dim, n_classes)
+        self.use_cmpt = use_cmpt
+        self.enc_a = Encoder(arch, use_cmpt, rank, alpha, dropout)
+        self.enc_b = Encoder(arch, use_cmpt, rank, alpha, dropout)
+        self.head = nn.Linear(arch["dim"], n_classes)
 
-    def forward(
-        self,
-        mod_a: torch.Tensor,
-        mod_b: torch.Tensor,
-        missing: torch.Tensor,
-    ) -> tuple[torch.Tensor, torch.Tensor, dict[str, torch.Tensor]]:
-        cls_a, cmpt_a = self.mod_a(mod_a, self.enable_cmpt)
-        cls_b, cmpt_b = self.mod_b(mod_b, self.enable_cmpt)
+    def fuse(self, cls_a, cls_b, cmpt_a, cmpt_b, missing: torch.Tensor) -> torch.Tensor:
+        complete = cls_a + cls_b
+        if not self.use_cmpt:
+            return complete
+        m = missing.reshape(-1, 1)
+        a_missing = cls_b + cmpt_b
+        b_missing = cls_a + cmpt_a
+        return torch.where(m == 1, a_missing, torch.where(m == 2, b_missing, complete))
 
+    def forward(self, a: torch.Tensor, b: torch.Tensor, missing: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        cls_a, cmpt_a = self.enc_a(a)
+        cls_b, cmpt_b = self.enc_b(b)
+        logits = self.head(self.fuse(cls_a, cls_b, cmpt_a, cmpt_b, missing))
         both = missing == 0
-        a_missing = missing == 1
-        b_missing = missing == 2
-        fused = torch.zeros_like(cls_a)
-        fused[both] = cls_a[both] + cls_b[both]
-        if self.enable_cmpt:
-            fused[a_missing] = cls_b[a_missing] + cmpt_b[a_missing]
-            fused[b_missing] = cls_a[b_missing] + cmpt_a[b_missing]
-        else:
-            fused[a_missing] = cls_b[a_missing]
-            fused[b_missing] = cls_a[b_missing]
-        logits = self.classifier(fused)
-        complete = missing == 0
-        if self.enable_cmpt and complete.any():
-            align = F.mse_loss(cmpt_a[complete], cls_b[complete]) + F.mse_loss(cmpt_b[complete], cls_a[complete])
+        if self.use_cmpt and bool(both.any()):
+            align = F.mse_loss(cmpt_a[both], cls_b[both]) + F.mse_loss(cmpt_b[both], cls_a[both])
         else:
             align = logits.new_zeros(())
-        return logits, align, {"cls_a": cls_a, "cls_b": cls_b, "cmpt_a": cmpt_a, "cmpt_b": cmpt_b}
+        return logits, align
+
+    def infer(self, a: torch.Tensor, b: torch.Tensor, missing: torch.Tensor) -> torch.Tensor:
+        cls_a, cmpt_a = self.enc_a(a)
+        cls_b, cmpt_b = self.enc_b(b)
+        return self.head(self.fuse(cls_a, cls_b, cmpt_a, cmpt_b, missing))
 
 
-def count_parameters(model: nn.Module) -> tuple[int, int]:
-    total = sum(param.numel() for param in model.parameters())
-    trainable = sum(param.numel() for param in model.parameters() if param.requires_grad)
-    return total, trainable
+class InferenceWrapper(nn.Module):
+    """forward(a, b, missing) -> logits; this is the exported artifact."""
+
+    def __init__(self, model: CMPTModel):
+        super().__init__()
+        self.model = model
+
+    def forward(self, a: torch.Tensor, b: torch.Tensor, missing: torch.Tensor) -> torch.Tensor:
+        return self.model.infer(a, b, missing)
+
+
+def load_arch(data_dir: Path) -> dict:
+    return json.loads((Path(data_dir) / "pretrained_encoders.json").read_text())
+
+
+def build_model(data_dir: Path, use_cmpt: bool = True, rank: int = 1, alpha: float = 1.0, dropout: float = 0.1) -> CMPTModel:
+    arch = load_arch(data_dir)
+    model = CMPTModel(arch, arch["n_classes"], use_cmpt=use_cmpt, rank=rank, alpha=alpha, dropout=dropout)
+    state = dict(np.load(Path(data_dir) / "pretrained_encoders.npz"))
+    model.enc_a.load_frozen(state, "a")
+    model.enc_b.load_frozen(state, "b")
+    return model
+
+
+def count_trainable(model: nn.Module) -> int:
+    return sum(p.numel() for p in model.parameters() if p.requires_grad)
