@@ -1,10 +1,8 @@
 #!/bin/bash
-# Run the paper's proposed method.
+# Train the paper's method (CMPT, lambda = 0.2, paper hyperparameters) and export
+# outputs/cmpt/model.ts, then score it on the validation split.
 #
-# This script trains/runs the paper's method using code in method/.
-#
-# Usage:
-#   bash scripts/method.sh
+# Usage: bash scripts/method.sh [extra train.py flags]
 
 set -e
 
@@ -13,14 +11,5 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 cd "${REPO_ROOT}"
 
 bash scripts/download.sh
-python -m method.cmpt_repro.train \
-  --data data/cmpt_synthetic.npz \
-  --output-dir outputs/cmpt \
-  --method-name cmpt \
-  --enable-cmpt \
-  --epochs "${EPOCHS:-24}" \
-  --alignment-weight 0.2 \
-  --missing-dropout 0.67 \
-  --seed 0
-
-bash scripts/evaluate.sh --methods cmpt
+python -m method.cmpt_repro.train --data-dir data --output-dir outputs/cmpt --alignment-weight 0.2 --seed 0 "$@"
+bash scripts/evaluate.sh

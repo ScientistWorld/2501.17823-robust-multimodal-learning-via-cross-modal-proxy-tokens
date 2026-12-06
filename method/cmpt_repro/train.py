@@ -112,6 +112,9 @@ def main() -> None:
     ap.add_argument("--lora-rank", type=int, default=1)
     ap.add_argument("--lora-alpha", type=float, default=1.0)
     ap.add_argument("--lora-dropout", type=float, default=0.1)
+    ap.add_argument("--head", choices=("paper", "official"), default="official",
+                    help="official: authors' Food-101 code path (trainable modality norms, mean fusion); "
+                         "paper: Eq. 4/5 as printed (frozen final norm, sum fusion)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--threads", type=int, default=1)
     args = ap.parse_args()
@@ -130,7 +133,8 @@ def main() -> None:
         a, b, y = torch.cat([a, ea]), torch.cat([b, eb]), torch.cat([y, ey])
     va, vb, vy = load_npz(data_dir / "cmpt_val.npz", "val")
 
-    model = build_model(data_dir, use_cmpt=args.use_cmpt, rank=args.lora_rank, alpha=args.lora_alpha, dropout=args.lora_dropout)
+    model = build_model(data_dir, use_cmpt=args.use_cmpt, rank=args.lora_rank, alpha=args.lora_alpha,
+                        dropout=args.lora_dropout, head=args.head)
     params = [p for p in model.parameters() if p.requires_grad]
     opt = torch.optim.AdamW(params, lr=args.lr, weight_decay=args.weight_decay, eps=1e-8)
     n = a.shape[0]

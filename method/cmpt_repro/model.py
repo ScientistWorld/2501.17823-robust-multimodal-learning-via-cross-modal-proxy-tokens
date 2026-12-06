@@ -11,6 +11,17 @@ Paper computation (arXiv 2501.17823, Sec. 3):
   * Eq. 6: linear classifier head on the fused token.
 The frozen encoder weights (including the pretrained CLS token) are loaded from
 data/pretrained_encoders.npz.
+
+Two output paths are implemented (``head``):
+  * "paper": Eq. 4/5 as written in the paper -- CLS/CMPT outputs taken after the
+    encoder's frozen final LayerNorm, fusion = sum, L_align = sum of the two MSEs.
+  * "official": the authors' released code for UPMC Food-101
+    (models/image_text_model.py, ViTBertMMT with num_classes == 101): CLS/CMPT
+    outputs are the raw last-layer tokens, each passed through a trainable
+    LayerNorm of the modality it represents (the CMPT of B goes through A's norm,
+    since it stands in for A's class token), fusion = mean of the two tokens,
+    L_align = nn.MSELoss over the stacked (real, estimated) token pairs, i.e. the
+    mean of the two MSEs, and the proxy tokens are zero-initialised.
 """
 
 from __future__ import annotations
@@ -80,13 +91,16 @@ class Block(nn.Module):
 class Encoder(nn.Module):
     """Frozen pretrained token encoder with an optional learnable CMPT token."""
 
-    def __init__(self, arch: dict, use_cmpt: bool, rank: int, alpha: float, dropout: float):
+    def __init__(self, arch: dict, use_cmpt: bool, rank: int, alpha: float, dropout: float,
+                 final_norm: bool = True, zero_init_cmpt: bool = False):
         super().__init__()
         d = arch["dim"]
         self.use_cmpt = use_cmpt
+        self.final_norm = final_norm
         self.cls = nn.Parameter(torch.zeros(1, 1, d), requires_grad=False)
         if use_cmpt:
-            self.cmpt = nn.Parameter(torch.randn(1, 1, d) * 0.02)
+            init = torch.zeros(1, 1, d) if zero_init_cmpt else torch.randn(1, 1, d) * 0.02
+            self.cmpt = nn.Parameter(init)
         self.blocks = nn.ModuleList(
             [Block(d, arch["heads"], arch["ffn"], arch["ln_eps"], rank, alpha, dropout) for _ in range(arch["layers"])]
         )
@@ -103,7 +117,8 @@ class Encoder(nn.Module):
             x = torch.cat([cls, tokens], dim=1)
         for blk in self.blocks:
             x = blk(x)
-        x = self.norm_out(x)
+        if self.final_norm:
+            x = self.norm_out(x)
         if self.use_cmpt:
             return x[:, 1], x[:, 0]
         return x[:, 0], x[:, 0]
@@ -128,37 +143,59 @@ class CMPTModel(nn.Module):
     """Two-modality classifier. use_cmpt=False gives the paper's no-CMPT baselines,
     where a missing modality is encoded from its zero placeholder and fused as usual."""
 
-    def __init__(self, arch: dict, n_classes: int, use_cmpt: bool = True, rank: int = 1, alpha: float = 1.0, dropout: float = 0.1):
+    def __init__(self, arch: dict, n_classes: int, use_cmpt: bool = True, rank: int = 1, alpha: float = 1.0,
+                 dropout: float = 0.1, head: str = "official"):
         super().__init__()
+        if head not in ("paper", "official"):
+            raise ValueError(f"unknown head {head}")
         self.use_cmpt = use_cmpt
-        self.enc_a = Encoder(arch, use_cmpt, rank, alpha, dropout)
-        self.enc_b = Encoder(arch, use_cmpt, rank, alpha, dropout)
+        self.official = head == "official"
+        enc_kw = dict(final_norm=not self.official, zero_init_cmpt=self.official)
+        self.enc_a = Encoder(arch, use_cmpt, rank, alpha, dropout, **enc_kw)
+        self.enc_b = Encoder(arch, use_cmpt, rank, alpha, dropout, **enc_kw)
+        if self.official:
+            # trainable per-modality norms (official Food-101 code: visual_norm / text_norm)
+            self.norm_a = nn.LayerNorm(arch["dim"])
+            self.norm_b = nn.LayerNorm(arch["dim"])
         self.head = nn.Linear(arch["dim"], n_classes)
 
-    def fuse(self, cls_a, cls_b, cmpt_a, cmpt_b, missing: torch.Tensor) -> torch.Tensor:
-        complete = cls_a + cls_b
+    def tokens(self, a: torch.Tensor, b: torch.Tensor):
+        """Returns (cls_a, cls_b, est_a, est_b): the class tokens and the proxies
+        est_a ~ CLS_a (the CMPT of encoder B) and est_b ~ CLS_b (the CMPT of encoder A)."""
+        cls_a, cmpt_a = self.enc_a(a)
+        cls_b, cmpt_b = self.enc_b(b)
+        est_b, est_a = cmpt_a, cmpt_b
+        if self.official:
+            cls_a, est_a = self.norm_a(cls_a), self.norm_a(est_a)
+            cls_b, est_b = self.norm_b(cls_b), self.norm_b(est_b)
+        return cls_a, cls_b, est_a, est_b
+
+    def fuse(self, cls_a, cls_b, est_a, est_b, missing: torch.Tensor) -> torch.Tensor:
+        scale = 0.5 if self.official else 1.0
+        complete = (cls_a + cls_b) * scale
         if not self.use_cmpt:
             return complete
         m = missing.reshape(-1, 1)
-        a_missing = cls_b + cmpt_b
-        b_missing = cls_a + cmpt_a
+        a_missing = (est_a + cls_b) * scale  # Eq. 5: CLS_b + CMPT_b
+        b_missing = (cls_a + est_b) * scale  # Eq. 5: CLS_a + CMPT_a
         return torch.where(m == 1, a_missing, torch.where(m == 2, b_missing, complete))
 
     def forward(self, a: torch.Tensor, b: torch.Tensor, missing: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-        cls_a, cmpt_a = self.enc_a(a)
-        cls_b, cmpt_b = self.enc_b(b)
-        logits = self.head(self.fuse(cls_a, cls_b, cmpt_a, cmpt_b, missing))
+        cls_a, cls_b, est_a, est_b = self.tokens(a, b)
+        logits = self.head(self.fuse(cls_a, cls_b, est_a, est_b, missing))
         both = missing == 0
         if self.use_cmpt and bool(both.any()):
-            align = F.mse_loss(cmpt_a[both], cls_b[both]) + F.mse_loss(cmpt_b[both], cls_a[both])
+            # Eq. 4 on the complete samples of the batch; gradients reach both the proxy and the class token.
+            align = F.mse_loss(est_b[both], cls_b[both]) + F.mse_loss(est_a[both], cls_a[both])
+            if self.official:
+                align = align * 0.5  # nn.MSELoss over the stacked pairs = mean of the two terms
         else:
             align = logits.new_zeros(())
         return logits, align
 
     def infer(self, a: torch.Tensor, b: torch.Tensor, missing: torch.Tensor) -> torch.Tensor:
-        cls_a, cmpt_a = self.enc_a(a)
-        cls_b, cmpt_b = self.enc_b(b)
-        return self.head(self.fuse(cls_a, cls_b, cmpt_a, cmpt_b, missing))
+        cls_a, cls_b, est_a, est_b = self.tokens(a, b)
+        return self.head(self.fuse(cls_a, cls_b, est_a, est_b, missing))
 
 
 class InferenceWrapper(nn.Module):
@@ -176,9 +213,10 @@ def load_arch(data_dir: Path) -> dict:
     return json.loads((Path(data_dir) / "pretrained_encoders.json").read_text())
 
 
-def build_model(data_dir: Path, use_cmpt: bool = True, rank: int = 1, alpha: float = 1.0, dropout: float = 0.1) -> CMPTModel:
+def build_model(data_dir: Path, use_cmpt: bool = True, rank: int = 1, alpha: float = 1.0, dropout: float = 0.1,
+                head: str = "official") -> CMPTModel:
     arch = load_arch(data_dir)
-    model = CMPTModel(arch, arch["n_classes"], use_cmpt=use_cmpt, rank=rank, alpha=alpha, dropout=dropout)
+    model = CMPTModel(arch, arch["n_classes"], use_cmpt=use_cmpt, rank=rank, alpha=alpha, dropout=dropout, head=head)
     state = dict(np.load(Path(data_dir) / "pretrained_encoders.npz"))
     model.enc_a.load_frozen(state, "a")
     model.enc_b.load_frozen(state, "b")

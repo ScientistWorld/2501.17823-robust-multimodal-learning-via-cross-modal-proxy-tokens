@@ -1,17 +1,11 @@
 #!/bin/bash
-# Run a baseline method from the paper.
+# Train the paper's baselines on the same frozen encoders and LoRA budget:
+#   modality_dropout  - no CMPT, random modality dropout during training (paper Sec. 4.6.1)
+#   no_cmpt_baseline  - no CMPT, no modality dropout (paper Sec. 4.6.1 "baseline")
+#   cmpt_no_align     - CMPT without the alignment loss (lambda = 0, paper Table 5)
+# and score them on the validation split.
 #
-# Baselines are simple reference methods the paper compares against. 
-# Implement this only if applicable, i.e. the paper has baselines.
-# You do not need to implement all baselines to begin — 
-# just enough to validate that the evaluation pipeline works 
-# and provide a reference point. You can decide to expand more baselines later.
-# Each baseline must be actually run and scored through evaluate.sh
-# so the numbers are verified, not self-reported.
-# You can decide what this baseline script should do yourself.
-#
-# Usage:
-#   bash scripts/baseline.sh <name>
+# Usage: bash scripts/baseline.sh [name ...]   (default: all three)
 
 set -e
 
@@ -20,14 +14,14 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 cd "${REPO_ROOT}"
 
 bash scripts/download.sh
-python -m method.cmpt_repro.train \
-  --data data/cmpt_synthetic.npz \
-  --output-dir outputs/cmpt_no_align \
-  --method-name cmpt_no_align \
-  --enable-cmpt \
-  --alignment-weight 0.0 \
-  --missing-dropout 0.67 \
-  --epochs "${EPOCHS:-24}" \
-  --seed 0
-
-bash scripts/evaluate.sh --methods cmpt_no_align
+T="python -m method.cmpt_repro.train --data-dir data --seed 0"
+names="${*:-modality_dropout no_cmpt_baseline cmpt_no_align}"
+for name in ${names}; do
+  case "${name}" in
+    modality_dropout) ${T} --output-dir outputs/modality_dropout --no-use-cmpt ;;
+    no_cmpt_baseline) ${T} --output-dir outputs/no_cmpt_baseline --no-use-cmpt --no-modality-dropout ;;
+    cmpt_no_align)    ${T} --output-dir outputs/cmpt_no_align --alignment-weight 0.0 ;;
+    *) echo "unknown baseline ${name}" >&2; exit 1 ;;
+  esac
+done
+bash scripts/evaluate.sh

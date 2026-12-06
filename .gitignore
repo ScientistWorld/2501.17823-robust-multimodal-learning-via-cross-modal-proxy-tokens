@@ -7,7 +7,9 @@ checkpoints/
 *.bin
 *.npy
 *.npz
-!data/cmpt_synthetic.npz
+!data/cmpt_train.npz
+!data/cmpt_val.npz
+!data/pretrained_encoders.npz
 *.h5
 *.hdf5
 *.pkl

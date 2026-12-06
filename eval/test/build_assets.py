@@ -66,12 +66,12 @@ class PreEncoder(nn.Module):
     concept group, AUX predicts the group of its secondary (shadow) concepts.
     Only the encoder body and the CLS token are shipped; AUX and heads are dropped."""
 
-    def __init__(self, n_out: int):
+    def __init__(self, n_out: int, layers: int):
         super().__init__()
         d = ARCH["dim"]
         self.cls = nn.Parameter(torch.randn(1, 1, d) * 0.02)
         self.aux = nn.Parameter(torch.randn(1, 1, d) * 0.02)
-        self.blocks = nn.ModuleList([PreBlock(d, ARCH["heads"], ARCH["ffn"]) for _ in range(ARCH["layers"])])
+        self.blocks = nn.ModuleList([PreBlock(d, ARCH["heads"], ARCH["ffn"]) for _ in range(layers)])
         self.norm_out = nn.LayerNorm(d, eps=ARCH["ln_eps"])
         self.head = nn.Linear(d, n_out)
         self.aux_head = nn.Linear(d, n_out)
@@ -93,12 +93,22 @@ class PreEncoder(nn.Module):
         return out
 
 
-def pretrain(world: cmpt_world.World, m: str, n: int, epochs: int, device: torch.device, seed: int) -> tuple[dict, dict]:
+def pretrain(world: cmpt_world.World, n: int, epochs: int, device: torch.device, seed: int) -> tuple[dict, dict]:
+    """Pretrain both unimodal encoders. Each encoder sees only its own modality's
+    corpus. With world.shared_heads the factor-a head is shared by A's CLS and B's
+    AUX token and the factor-b head by B's CLS and A's AUX token (one common label
+    space for both encoders); otherwise every head is private."""
     torch.manual_seed(seed)
-    x, y_own, y_sh = world.sample_unimodal(m, n, f"pretrain_{m}")
-    xe, ye_own, ye_sh = world.sample_unimodal(m, 10000, f"pretrain_eval_{m}")
     K = world.cfg["K"]
-    model = PreEncoder(K).to(device)
+    encs = {m: PreEncoder(K, world.layers) for m in ("a", "b")}
+    if world.shared_heads:
+        encs["b"].aux_head = encs["a"].head
+        encs["a"].aux_head = encs["b"].head
+    model = nn.ModuleDict(encs).to(device)
+    data = {}
+    for m in ("a", "b"):
+        x, y_own, y_sh = world.sample_unimodal(m, n, f"pretrain_{m}")
+        data[m] = (torch.from_numpy(x).to(device), torch.from_numpy(y_own).to(device), torch.from_numpy(y_sh).to(device))
     opt = torch.optim.AdamW(model.parameters(), lr=2e-3, weight_decay=0.05)
     bs = 512
     steps_per_epoch = n // bs
@@ -111,40 +121,47 @@ def pretrain(world: cmpt_world.World, m: str, n: int, epochs: int, device: torch
         return 0.5 * (1.0 + math.cos(math.pi * (step - warm) / max(1, total - warm)))
 
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lr_lambda)
-    xt = torch.from_numpy(x).to(device)
-    yo = torch.from_numpy(y_own).to(device)
-    ys = torch.from_numpy(y_sh).to(device)
     gen = torch.Generator().manual_seed(seed)
     t0 = time.time()
     for ep in range(epochs):
         model.train()
-        perm = torch.randperm(n, generator=gen).to(device)
+        perms = {m: torch.randperm(n, generator=gen).to(device) for m in ("a", "b")}
         tot = 0.0
         for i in range(steps_per_epoch):
-            idx = perm[i * bs:(i + 1) * bs]
-            lo, ls = model(xt[idx])
-            loss = F.cross_entropy(lo, yo[idx]) + F.cross_entropy(ls, ys[idx])
+            loss = 0.0
+            for m in ("a", "b"):
+                idx = perms[m][i * bs:(i + 1) * bs]
+                x, yo, ys = data[m]
+                lo, ls = model[m](x[idx])
+                loss = loss + F.cross_entropy(lo, yo[idx]) + F.cross_entropy(ls, ys[idx])
             opt.zero_grad(set_to_none=True)
             loss.backward()
             opt.step()
             sched.step()
             tot += float(loss.detach())
         if ep in (0, epochs - 1) or (ep + 1) % 5 == 0:
-            print(f"[pretrain {m}] epoch {ep + 1}/{epochs} loss {tot / steps_per_epoch:.4f} ({time.time() - t0:.0f}s)", flush=True)
+            print(f"[pretrain] epoch {ep + 1}/{epochs} loss {tot / steps_per_epoch:.4f} ({time.time() - t0:.0f}s)", flush=True)
+    del data
     model.eval()
-    with torch.no_grad():
-        po, ps = [], []
-        xet = torch.from_numpy(xe)
-        for i in range(0, xe.shape[0], 1000):
-            lo, ls = model(xet[i:i + 1000].to(device))
-            po.append(lo.argmax(1).cpu())
-            ps.append(ls.argmax(1).cpu())
+    state: dict[str, np.ndarray] = {}
+    report: dict = {"n": n, "epochs": epochs, "layers": world.layers, "shared_heads": world.shared_heads}
+    for m in ("a", "b"):
+        xe, ye_own, ye_sh = world.sample_unimodal(m, 10000, f"pretrain_eval_{m}")
+        with torch.no_grad():
+            po, ps = [], []
+            xet = torch.from_numpy(xe)
+            for i in range(0, xe.shape[0], 1000):
+                lo, ls = model[m](xet[i:i + 1000].to(device))
+                po.append(lo.argmax(1).cpu())
+                ps.append(ls.argmax(1).cpu())
         acc_o = float((torch.cat(po).numpy() == ye_own).mean() * 100.0)
         acc_s = float((torch.cat(ps).numpy() == ye_sh).mean() * 100.0)
-    print(f"[pretrain {m}] held-out accuracy: own (CLS) {acc_o:.2f}%  shadow (AUX, not shipped) {acc_s:.2f}%", flush=True)
-    del xt
+        print(f"[pretrain {m}] held-out accuracy: own (CLS) {acc_o:.2f}%  shadow (AUX, not shipped) {acc_s:.2f}%", flush=True)
+        report[f"pretrain_{m}"] = {"own_cls_accuracy": acc_o, "shadow_aux_accuracy": acc_s}
     model = model.cpu()
-    return model.frozen_state(m), {"own_cls_accuracy": acc_o, "shadow_aux_accuracy": acc_s, "n": n, "epochs": epochs}
+    for m in ("a", "b"):
+        state.update(model[m].frozen_state(m))
+    return state, report
 
 
 def fingerprints(state: dict[str, np.ndarray]) -> dict:
@@ -175,24 +192,21 @@ def main() -> None:
     out = Path(args.out_dir)
     out.mkdir(parents=True, exist_ok=True)
 
-    xa, xb, y = world.sample_pairs(cmpt_world.N_TRAIN, "train")
+    xa, xb, y = world.sample_pairs(world.n_train, "train")
     np.savez_compressed(out / "cmpt_train.npz", train_a=xa.astype(np.float16), train_b=xb.astype(np.float16), train_y=y)
     xa, xb, y = world.sample_pairs(cmpt_world.N_VAL, "val")
     np.savez_compressed(out / "cmpt_val.npz", val_a=xa.astype(np.float16), val_b=xb.astype(np.float16), val_y=y)
     if args.extra_dir:
         ed = Path(args.extra_dir)
         ed.mkdir(parents=True, exist_ok=True)
-        xa, xb, y = world.sample_pairs(cmpt_world.N_TRAIN * args.extra_mult, "extra")
+        xa, xb, y = world.sample_pairs(world.n_train * args.extra_mult, "extra")
         np.savez_compressed(ed / "cmpt_train_extra.npz", train_a=xa.astype(np.float16), train_b=xb.astype(np.float16), train_y=y)
 
-    state: dict[str, np.ndarray] = {}
     report: dict = {"world": args.world, "config": world.cfg}
-    for i, m in enumerate(("a", "b")):
-        st, rep = pretrain(world, m, args.pretrain_n, args.pretrain_epochs, device, seed=1000 + i)
-        state.update(st)
-        report[f"pretrain_{m}"] = rep
+    state, rep = pretrain(world, args.pretrain_n, args.pretrain_epochs, device, seed=1000)
+    report.update(rep)
     np.savez(out / "pretrained_encoders.npz", **state)
-    arch = dict(ARCH)
+    arch = dict(ARCH, layers=world.layers)
     arch.update({
         "n_tokens": world.cfg["N"],
         "token_dim": world.cfg["D"],

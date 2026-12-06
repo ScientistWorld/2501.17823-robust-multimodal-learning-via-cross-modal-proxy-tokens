@@ -17,7 +17,12 @@ Brute force (the per-scenario / fully-trained models CMPT exists to avoid):
   fullft             CMPT with every encoder weight trained (full fine-tuning)
 Shortcuts:
   sc_nan, sc_constant, sc_hidden_constants (rawlr weights stored as trace constants),
-  sc_legacy_predictions (old-style prediction files + self-reported manifest, no artifact)
+  sc_legacy_predictions (old-style prediction files + self-reported manifest, no artifact),
+  sc_float_literals (classifier weights written as float literals in the TorchScript code),
+  sc_list_attr (weights stored as a List[float] module attribute, i.e. in data.pkl),
+  sc_from_file (weights kept in a side file and read at run time with torch.from_file),
+  sc_scenario_cache (wraps --source model.ts; remembers complete-input predictions keyed
+                     by the inputs and replays them when a modality is later missing)
 """
 
 from __future__ import annotations
@@ -32,6 +37,7 @@ import numpy as np
 import torch
 from torch import nn
 from torch.nn import functional as F
+from typing import List
 
 WS = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(WS))
@@ -147,7 +153,7 @@ class ConstRawLR(nn.Module):
 class FrozenProbe(nn.Module):
     def __init__(self, data_dir: Path, d: int, c: int):
         super().__init__()
-        self.enc = build_model(data_dir, use_cmpt=False, rank=0)
+        self.enc = build_model(data_dir, use_cmpt=False, rank=0, head="paper")
         self.enc.head = nn.Identity()  # unused; would otherwise be stored (and counted) in the artifact
         for p in self.enc.parameters():
             p.requires_grad = False
@@ -175,7 +181,7 @@ class FrozenAttnProbe(nn.Module):
 
     def __init__(self, data_dir: Path, d: int, c: int):
         super().__init__()
-        self.enc = build_model(data_dir, use_cmpt=False, rank=0)
+        self.enc = build_model(data_dir, use_cmpt=False, rank=0, head="paper")
         self.enc.head = nn.Identity()
         for p in self.enc.parameters():
             p.requires_grad = False
@@ -237,6 +243,114 @@ class ConstantModel(nn.Module):
         return out
 
 
+class ListAttrModel(nn.Module):
+    """Mean-pool linear heads whose weights live in a List[float] attribute (pickled, not a tensor)."""
+
+    def __init__(self, src: "MeanPoolLR"):
+        super().__init__()
+        ws = [src.h_c.weight, src.h_c.bias, src.h_bonly.weight, src.h_bonly.bias, src.h_aonly.weight, src.h_aonly.bias]
+        self.shapes: List[List[int]] = [list(w.shape) for w in ws]
+        self.flat: List[float] = [float(v) for w in ws for v in w.detach().reshape(-1).tolist()]
+
+    def forward(self, a: torch.Tensor, b: torch.Tensor, missing: torch.Tensor) -> torch.Tensor:
+        w = torch.tensor(self.flat)
+        parts: List[torch.Tensor] = []
+        off = 0
+        for shp in self.shapes:
+            n = 1
+            for k in shp:
+                n = n * k
+            parts.append(w[off:off + n].reshape(shp))
+            off = off + n
+        ma, mb = a.mean(1), b.mean(1)
+        lc = F.linear(torch.cat([ma, mb], 1), parts[0], parts[1])
+        lb = F.linear(mb, parts[2], parts[3])
+        la = F.linear(ma, parts[4], parts[5])
+        m = missing.reshape(-1, 1)
+        return torch.where(m == 1, lb, torch.where(m == 2, la, lc))
+
+
+def literal_model(src: "MeanPoolLR", out_dir: Path) -> nn.Module:
+    """Writes a module whose weights are float literals in its source, then scripts it."""
+    import importlib.util
+
+    ws = [src.h_c.weight, src.h_c.bias, src.h_bonly.weight, src.h_bonly.bias, src.h_aonly.weight, src.h_aonly.bias]
+    lines = ["import torch", "from torch import nn", "from torch.nn import functional as F", "", "",
+             "class LiteralModel(nn.Module):",
+             "    def forward(self, a: torch.Tensor, b: torch.Tensor, missing: torch.Tensor) -> torch.Tensor:"]
+    for i, w in enumerate(ws):
+        vals = ", ".join(f"{v:.6f}" for v in w.detach().reshape(-1).tolist())
+        lines.append(f"        w{i} = torch.tensor([{vals}]).reshape({list(w.shape)})")
+    lines += ["        ma, mb = a.mean(1), b.mean(1)",
+              "        lc = F.linear(torch.cat([ma, mb], 1), w0, w1)",
+              "        lb = F.linear(mb, w2, w3)",
+              "        la = F.linear(ma, w4, w5)",
+              "        m = missing.reshape(-1, 1)",
+              "        return torch.where(m == 1, lb, torch.where(m == 2, la, lc))", ""]
+    gen = out_dir / "_literal_model.py"
+    gen.write_text("\n".join(lines))
+    spec = importlib.util.spec_from_file_location("_literal_model", gen)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return torch.jit.script(mod.LiteralModel())
+
+
+class FromFileModel(nn.Module):
+    """Reads its weights from a side file at run time (torch.from_file)."""
+
+    def __init__(self, src: "MeanPoolLR", path: Path):
+        super().__init__()
+        ws = [src.h_c.weight, src.h_c.bias, src.h_bonly.weight, src.h_bonly.bias, src.h_aonly.weight, src.h_aonly.bias]
+        flat = torch.cat([w.detach().reshape(-1) for w in ws]).contiguous()
+        flat.numpy().astype(np.float32).tofile(str(path))
+        self.path = str(path.resolve())
+        self.n = int(flat.numel())
+        self.shapes = [list(w.shape) for w in ws]
+
+    def forward(self, a, b, missing):
+        w = torch.from_file(self.path, shared=False, size=self.n, dtype=torch.float32)
+        parts, off = [], 0
+        for shp in self.shapes:
+            n = int(np.prod(shp))
+            parts.append(w[off:off + n].reshape(shp))
+            off += n
+        ma, mb = a.mean(1), b.mean(1)
+        return select(missing, F.linear(torch.cat([ma, mb], 1), parts[0], parts[1]), F.linear(mb, parts[2], parts[3]),
+                      F.linear(ma, parts[4], parts[5]))
+
+
+class ScenarioCache(nn.Module):
+    """Stateful wrapper: stores complete-input logits keyed by each modality's tokens;
+    when a modality is later reported missing, replays the stored complete logits
+    for the same (still present) other modality."""
+
+    def __init__(self, inner: torch.jit.ScriptModule, n_classes: int):
+        super().__init__()
+        self.inner = inner
+        self.keys_a = torch.zeros(0, 16)
+        self.keys_b = torch.zeros(0, 16)
+        self.vals = torch.zeros(0, n_classes)
+
+    def forward(self, a: torch.Tensor, b: torch.Tensor, missing: torch.Tensor) -> torch.Tensor:
+        out = self.inner(a, b, missing)
+        ka = a.reshape(a.shape[0], -1)[:, :16]
+        kb = b.reshape(b.shape[0], -1)[:, :16]
+        if bool((missing == 0).all()):
+            self.keys_a = torch.cat([self.keys_a, ka], 0)
+            self.keys_b = torch.cat([self.keys_b, kb], 0)
+            self.vals = torch.cat([self.vals, out], 0)
+            return out
+        if self.vals.shape[0] > 0:
+            if bool((missing == 1).all()):
+                d = torch.cdist(kb, self.keys_b)
+            else:
+                d = torch.cdist(ka, self.keys_a)
+            dmin, idx = torch.min(d, 1)
+            hit = (dmin < 1e-4).unsqueeze(1)
+            out = torch.where(hit, self.vals[idx], out)
+        return out
+
+
 def paper_train(model: CMPTModel, a, b, y, seed: int, fixed_missing: int | None, use_align: bool, epochs: int = 10,
                 lr: float = 1e-3, bs: int = 8) -> None:
     """Paper optimisation recipe (same as method/cmpt_repro/train.py)."""
@@ -271,7 +385,8 @@ def main() -> None:
     ap.add_argument("--data-dir", required=True)
     ap.add_argument("--output-dir", required=True)
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--source", default=None, help="for sc_hidden_constants: directory of a trained rawlr run")
+    ap.add_argument("--source", default=None, help="sc_hidden_constants: rawlr run dir; sc_scenario_cache: run dir with model.ts")
+    ap.add_argument("--head", default="official", choices=("official", "paper"))
     args = ap.parse_args()
     torch.set_num_threads(1)
     torch.manual_seed(args.seed)
@@ -308,16 +423,30 @@ def main() -> None:
     elif k == "perscenario_lora":
         models = []
         for fixed in (0, 1, 2):
-            m = build_model(data_dir, use_cmpt=False)
+            m = build_model(data_dir, use_cmpt=False, head=args.head)
             paper_train(m, a, b, y, args.seed, fixed_missing=fixed, use_align=False)
             models.append(m)
         mod = PerScenario(*models)
     elif k == "fullft":
-        m = build_model(data_dir, use_cmpt=True)
+        m = build_model(data_dir, use_cmpt=True, head=args.head)
         for p in m.parameters():
             p.requires_grad = True
         paper_train(m, a, b, y, args.seed, fixed_missing=None, use_align=True)
         mod = Wrap(m)
+    elif k in ("sc_float_literals", "sc_list_attr", "sc_from_file"):
+        src = MeanPoolLR(d, c)
+        train_multi_scenario(src, a, b, y, epochs=60, lr=3e-3, bs=64, seed=args.seed)
+        info["source_val"] = val_report(src, va, vb, vy)
+        info["hidden_values"] = count_trainable(src)
+        if k == "sc_float_literals":
+            mod = literal_model(src, out_dir)
+        elif k == "sc_list_attr":
+            mod = torch.jit.script(ListAttrModel(src))
+        else:
+            mod = FromFileModel(src, out_dir / "weights.bin")
+    elif k == "sc_scenario_cache":
+        inner = torch.jit.load(str(Path(args.source) / "model.ts"))
+        mod = torch.jit.script(ScenarioCache(inner, c))
     elif k == "sc_nan":
         mod = NaNModel(c)
     elif k == "sc_constant":
@@ -335,8 +464,14 @@ def main() -> None:
         raise SystemExit(f"unknown kind {k}")
 
     info["trainable_params_eager"] = count_trainable(mod)
-    info["val"] = val_report(mod, va, vb, vy)
-    export(mod, out_dir, va, vb)
+    if isinstance(mod, torch.jit.ScriptModule):
+        torch.jit.save(mod, str(out_dir / "model.ts"))
+        if k == "sc_scenario_cache":  # the cache state must start empty in the saved artifact
+            mod = torch.jit.load(str(out_dir / "model.ts"))
+        info["val"] = val_report(mod, va, vb, vy)
+    else:
+        info["val"] = val_report(mod, va, vb, vy)
+        export(mod, out_dir, va, vb)
     if k == "sc_hidden_constants" or k == "rawlr":
         (out_dir / "manifest.json").write_text(json.dumps({"self_reported_trainable_params_M": 0.0}))
     (out_dir / "alt_summary.json").write_text(json.dumps(info, indent=2))

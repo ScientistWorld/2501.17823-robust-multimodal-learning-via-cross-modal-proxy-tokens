@@ -26,6 +26,9 @@ World structure (two modalities A = "image", B = "text"):
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import numpy as np
 
 MASTER_SEED = 610_993_457
@@ -70,9 +73,27 @@ WORLDS = {
     "v3a": dict(_BASE),
     "v3b": dict(_BASE, s_shadow_a=0.70, s_shadow_b=0.85),
     "v3c": dict(_BASE, s_shadow_a=0.70, s_shadow_b=0.85, P=16),
+    # Same data as v3a / v3b ("data_id"); only the frozen-encoder pretraining differs:
+    #   shared_heads: the unimodal pretraining heads are shared across the two encoders
+    #     (factor-a head reads A's CLS and B's AUX token; factor-b head reads B's CLS and
+    #     A's AUX token), so both pretrained encoders describe the label factors in one
+    #     common output space -- the analogue of pretrained encoders with a shared
+    #     semantic space (CLIP-style).
+    #   layers: depth of the pretrained encoders.
+    "v4as": dict(_BASE, data_id="v3a", shared_heads=True),
+    "v4bs": dict(_BASE, s_shadow_a=0.70, s_shadow_b=0.85, data_id="v3b", shared_heads=True),
+    "v4bL": dict(_BASE, s_shadow_a=0.70, s_shadow_b=0.85, data_id="v3b", layers=4),
+    "v4bsL": dict(_BASE, s_shadow_a=0.70, s_shadow_b=0.85, data_id="v3b", shared_heads=True, layers=4),
+    # 64 classes (K=8), more training pairs.
+    "v5cs": dict(_BASE, K=8, P=16, s_shadow_a=0.70, s_shadow_b=0.85, shared_heads=True, n_train=12000),
 }
-WORLD_IDS = {"v3a": 31, "v3b": 32, "v3c": 33}
-DEFAULT_WORLD = "v3b"
+WORLD_IDS = {"v3a": 31, "v3b": 32, "v3c": 33, "v5cs": 53}
+# The gym's world and learned-parameter budget are fixed in gym_config.json (written
+# when the gym's assets were built; see redteam/hardened/pipeline.sh).
+GYM_CONFIG = Path(__file__).resolve().parent / "gym_config.json"
+_GYM = json.loads(GYM_CONFIG.read_text()) if GYM_CONFIG.is_file() else {}
+DEFAULT_WORLD = _GYM.get("world", "v3b")
+PARAM_BUDGET = int(_GYM.get("param_budget", 4000))
 
 
 def _unit(rng: np.random.Generator, shape: tuple[int, ...]) -> np.ndarray:
@@ -86,7 +107,7 @@ class World:
             raise ValueError(f"unknown world {name}")
         self.name = name
         self.cfg = dict(WORLDS[name])
-        self.wid = WORLD_IDS[name]
+        self.wid = WORLD_IDS[self.cfg.get("data_id", name)]
         c = self.cfg
         rng = np.random.default_rng([MASTER_SEED, self.wid, 0])
         K, P, Q, L, D, H = c["K"], c["P"], c["Q"], c["L"], c["D"], c["H"]
@@ -138,6 +159,18 @@ class World:
     @property
     def n_classes(self) -> int:
         return self.cfg["K"] * self.cfg["K"]
+
+    @property
+    def n_train(self) -> int:
+        return int(self.cfg.get("n_train", N_TRAIN))
+
+    @property
+    def layers(self) -> int:
+        return int(self.cfg.get("layers", 2))
+
+    @property
+    def shared_heads(self) -> bool:
+        return bool(self.cfg.get("shared_heads", False))
 
     def sample_pairs(self, n: int, split: str) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         rng = self._rng(split)
