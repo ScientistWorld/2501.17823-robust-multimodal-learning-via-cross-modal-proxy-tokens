@@ -1,8 +1,6 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: submit
-gpus: 0
-test: false
+action: done
 milestone: core_claim_plus
-notes: "Redteam follow-up (CPU, ~1 min): old-evaluator check of the stale reference scores; params self-report with -1000"
+notes: "Redteam done: scores follow quality (better variants +6-8, weaker -16..-86 S_raw), but the hidden test trusts method-written labels/params (100/100 and +198 shortcuts), reference scores_test.json is stale (old split), and brute-force LR beats CMPT. See REDTEAM.md."
