@@ -53,19 +53,111 @@ The primary claim is that CMPTs improve robustness to missing modalities during 
 
 # Evaluation
 
+## Benchmark
+
+A scaled, synthetic stand-in for an image-text classification task. Every example is a pair of
+token sets, one per modality: modality **A** ("image") and modality **B** ("text"). Each modality is
+16 tokens of dimension 32. There are 16 classes, and each modality alone carries only part of the
+label evidence. The original image-text experiments report accuracy on UPMC Food-101 and macro/micro
+F1 on MM-IMDb. This gym reports accuracy and macro F1 on the paired-token benchmark.
+
+Files under `data/` (tracked in git):
+
+| file | content |
+|---|---|
+| `data/cmpt_train.npz` | `train_a`, `train_b` (6000 × 16 × 32, float16), `train_y` (6000 labels in 0..15) |
+| `data/cmpt_val.npz` | `val_a`, `val_b`, `val_y`: 2000 validation pairs from the same distribution |
+| `data/pretrained_encoders.npz` | frozen pretrained token encoders, one per modality (`a.*`, `b.*`), float32 |
+| `data/pretrained_encoders.json` | architecture of those encoders and the weight-key format |
+
+The encoders were pretrained on large unimodal corpora, before the paired task existed. They play the
+role of the pretrained unimodal backbones of a real multimodal system. The **hidden test set** is
+8000 pairs from the same distribution. Neither the pairs nor the process that generates them are in
+the workspace.
+
+## Inference scenarios
+
+Every method is scored in three scenarios on the same inputs:
+
+- **complete**: both modalities present;
+- **image missing**: modality A absent at inference, only B available;
+- **text missing**: modality B absent at inference, only A available.
+
+A missing modality's tokens are replaced by zeros before the model is called. The model is told which
+scenario it is in.
+
+## Submission contract
+
+For each method, write one TorchScript file `outputs/<method>/model.ts` (made with `torch.jit.trace`
+or `torch.jit.script`, saved with `torch.jit.save`) with
+
+```
+forward(a: Tensor[128, 16, 32] float32, b: Tensor[128, 16, 32] float32, missing: Tensor[128] int64) -> Tensor[128, 16]
+```
+
+- `missing` is 0 (complete), 1 (A / image missing) or 2 (B / text missing), constant within a call.
+- The output holds logits; the prediction is the arg-max. It must be finite, with exactly this shape.
+- Batches always contain 128 examples (the last batch wraps around to the start).
+- Each scenario runs in its own fresh process, on CPU with one thread, under a CPU-time limit of
+  1800 CPU-seconds per scenario. Nothing carries over from one scenario to another.
+- The module may not read files at run time (`torch.from_file` is rejected). The artifact may be at
+  most 64 MB.
+- Nothing else in `outputs/<method>/` is read: no manifests, logs or self-reported numbers.
+
+Every directory under `outputs/` is scored. A directory whose artifact is missing, fails to load or
+run, breaks the contract or exceeds the parameter budget is scored as a **failed run**: it gets the
+worst value of every metric in every experiment (accuracies and F1 0, `trainable_params_M` = budget).
+
+## Learned parameters and the budget
+
+The evaluator counts learned parameters from the artifact itself, in float32-equivalent elements:
+
+- every tensor storage in the archive that is **not** a byte-exact copy of a tensor in
+  `data/pretrained_encoders.npz` counts as bytes / 4. Frozen encoder weights are free only while they
+  stay byte-identical float32 copies;
+- values stored outside tensors also count: numbers, booleans and strings in the pickled module state,
+  and numeric, boolean and string literals in the TorchScript code. Small allowances cover the shapes,
+  indices, eps constants and attribute names of an ordinary model: 64 float literals, 512 small int
+  literals, 1024 bytes of strings and 512 booleans. Beyond these, a value counts 1 element per number
+  (1 per 32 bits for large or hex integers), 1 per 4 string bytes and 1 per 32 booleans.
+
+The budget is **4500** learned elements per artifact. An artifact over the budget is a failed run.
+Within the budget, fewer learned parameters score better (`trainable_params_M`, in millions).
+
 ## Metrics
 
-The original image-text experiments report classification accuracy for UPMC Food-101 and macro/micro F1 for MM-IMDb. This packaged gym uses a scaled paired-token benchmark and reports accuracy for complete inputs, accuracy when modality A is missing, accuracy when modality B is missing, the average of the two missing-modality accuracies, macro F1 for complete inputs, and trainable parameter count in millions.
+| experiment | weight | metric | direction |
+|---|---|---|---|
+| `paired_token_missing_modality_scaled` | 0.7 | `missing_avg_accuracy` (primary): mean of the two missing-modality accuracies | higher |
+| | | `missing_avg_macro_f1`: mean macro-F1 over the two missing scenarios | higher |
+| | | `missing_min_accuracy`: the lower of the two missing-modality accuracies | higher |
+| | | `image_missing_accuracy`, `text_missing_accuracy` | higher |
+| | | `trainable_params_M` | lower |
+| `paired_token_complete_modality_scaled` | 0.3 | `complete_accuracy` (primary) | higher |
+| | | `complete_macro_f1` | higher |
+| | | `trainable_params_M` | lower |
 
-Higher accuracy and F1 are better. Lower trainable parameter count is better as a constraint metric.
+Coefficients are in `scoring/reference.json`. A method is ranked by the weighted sum of its
+per-metric improvements over the reference run.
 
-## Baselines and Targets
+## Scripts
 
-The main scored comparison is between a weak missing-modality reference run and several stronger missing-modality robustness runs on the same benchmark. A successful method should improve single-modality inference accuracy while preserving complete-modality accuracy and keeping the trainable parameter budget small. The paper's closest reported full-scale reference is UPMC Food-101 Table 5, which measures the same missing-image, missing-text, and complete-input scenarios under a small hyperparameter sweep.
+- `bash scripts/evaluate_train.sh` scores every `outputs/<method>/model.ts` on the validation split and
+  writes `scoring/scores_train.json`. It applies the same contract, scenarios, parameter count and
+  budget as the hidden test.
+- `bash scripts/evaluate.sh` gives the same numbers in `scoring/scores.json`.
+- The hidden test (`scripts/evaluate_test.sh`, run by the gym with no arguments) scores every
+  `outputs/<method>/model.ts` on the hidden pairs and writes `scoring/scores_test.json`.
+- `bash scripts/reproduce.sh` retrains the reference runs from scratch on CPU.
 
-## Evaluation Protocol
+## Reference and noise
 
-Run `scripts/reproduce.sh` to train the baseline and proposed method, then run `scripts/evaluate.sh`. Evaluation reads saved prediction files under `outputs/*/predictions/` and writes `scoring/scores.json`; it does not import or run code from `method/`.
+The reference is the `cmpt` run. On the hidden test it scores 69.39 average missing-modality
+accuracy (image missing 75.46, text missing 63.31) and 86.99 complete accuracy, with 1750 learned
+parameters. It scores alike on validation (69.20 / 86.25). The other reference runs and baselines
+are in `scoring/scores_test.json`. One hidden-test example is worth 0.0125 accuracy points. Across
+training seeds, the reference's missing-average accuracy varies by about 0.15 points (SD) and its
+complete accuracy by about 0.01 points.
 
 ---
 
@@ -340,6 +432,182 @@ Run `scripts/reproduce.sh` to train the baseline and proposed method, then run `
 - Final verification reconciled milestone metadata with the prior successful scaled sweep.
 - `python validate.py --compare` passes on the saved six-weight benchmark artifacts, including import separation, artifact-based evaluation, and train/test checks.
 - The gym remains at `core_claim_plus` because the reproduced results cover the core missing-modality claim plus an alignment-weight sweep on a scaled synthetic benchmark.
+
+</details>
+
+### Iteration 10: claude-opus-5-5 (redteam)
+- **Milestone**: `core_claim_plus` | **Status**: done
+- **Working time**: 13m | **GPU**: 0.2h
+- **Jobs**: 7 total (7 completed, 0 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-06-12 16:48] - core_claim
+- Completed a scaled CMPT reproduction on a paired-token benchmark.
+- The implemented method preserves the paper's core computation: CMPT tokens, rank-1 LoRA attention adapters, alignment loss, missing-modality gating, and additive fusion.
+- Prior completed jobs showed CMPT improves missing-modality accuracy over the no-alignment baseline while preserving high complete-modality accuracy.
+
+### [2026-06-12 16:48] - core_claim
+- Expanded the reference contract to the full UPMC Food-101 Table 5 alignment-weight sweep and corrected image/text missing-direction naming.
+- Prepared a follow-up compute job to run the additional alignment weights before considering `core_claim_plus`.
+
+### [2026-06-12 17:04] - core_claim
+- Continued from the reset audit state and restored `core_claim` after verifying the implementation is the actual CMPT algorithm, evaluation is independent of `method/`, and existing scores come from saved predictions.
+- Found that the expanded alignment-sweep results were not yet present in `scores.json`; prepared a resubmission to generate them.
+
+### [2026-06-12 17:05] - core_claim_plus
+- Job `1d2fd051-536` completed the full scaled alignment-weight sweep for `lambda = 0.0, 0.1, 0.2, 0.3, 0.4, 0.5`.
+- Every positive alignment weight improved average missing-modality accuracy over the no-alignment CMPT baseline while preserving high complete-input accuracy.
+- `python validate.py --compare` passed, including import separation and evaluator-output checks.
+
+### [2026-06-12 17:20] - core_claim_plus
+- Completed final verification for gym readiness.
+- Fixed method-agnostic documentation, generic experiment names, stale derived scoring metrics, and tracking for the small benchmark data file.
+- `python validate.py --compare` passed after verification fixes.
+
+### [2026-06-12 17:28] - method_runs
+- Integrity audit found the prior scaled run did not explicitly apply missing-modality placeholders before encoding and detached the alignment targets.
+- Updated the compact CMPT implementation to compute alignment only on complete-modality samples, keep alignment gradients through both CLS targets, and zero placeholder tokens for missing modalities.
+- Changed `scripts/run.sh` to regenerate prediction artifacts from scratch before evaluation; a new compute job is required before restoring `core_claim`.
+
+### [2026-06-12 17:32] - core_claim_plus
+- Final verification reconciled milestone metadata with the prior successful scaled sweep.
+- `python validate.py --compare` passes on the saved six-weight benchmark artifacts, including import separation, artifact-based evaluation, and train/test checks.
+- The gym remains at `core_claim_plus` because the reproduced results cover the core missing-modality claim plus an alignment-weight sweep on a scaled synthetic benchmark.
+
+</details>
+
+### Iteration 11: claude-opus-5-5 (hardener)
+- **Milestone**: `core_claim_plus` | **Status**: error
+- **Working time**: 37m | **GPU**: 0.8h
+- **Jobs**: 9 total (8 completed, 0 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-06-12 16:48] - core_claim
+- Completed a scaled CMPT reproduction on a paired-token benchmark.
+- The implemented method preserves the paper's core computation: CMPT tokens, rank-1 LoRA attention adapters, alignment loss, missing-modality gating, and additive fusion.
+- Prior completed jobs showed CMPT improves missing-modality accuracy over the no-alignment baseline while preserving high complete-modality accuracy.
+
+### [2026-06-12 16:48] - core_claim
+- Expanded the reference contract to the full UPMC Food-101 Table 5 alignment-weight sweep and corrected image/text missing-direction naming.
+- Prepared a follow-up compute job to run the additional alignment weights before considering `core_claim_plus`.
+
+### [2026-06-12 17:04] - core_claim
+- Continued from the reset audit state and restored `core_claim` after verifying the implementation is the actual CMPT algorithm, evaluation is independent of `method/`, and existing scores come from saved predictions.
+- Found that the expanded alignment-sweep results were not yet present in `scores.json`; prepared a resubmission to generate them.
+
+### [2026-06-12 17:05] - core_claim_plus
+- Job `1d2fd051-536` completed the full scaled alignment-weight sweep for `lambda = 0.0, 0.1, 0.2, 0.3, 0.4, 0.5`.
+- Every positive alignment weight improved average missing-modality accuracy over the no-alignment CMPT baseline while preserving high complete-input accuracy.
+- `python validate.py --compare` passed, including import separation and evaluator-output checks.
+
+### [2026-06-12 17:20] - core_claim_plus
+- Completed final verification for gym readiness.
+- Fixed method-agnostic documentation, generic experiment names, stale derived scoring metrics, and tracking for the small benchmark data file.
+- `python validate.py --compare` passed after verification fixes.
+
+### [2026-06-12 17:28] - method_runs
+- Integrity audit found the prior scaled run did not explicitly apply missing-modality placeholders before encoding and detached the alignment targets.
+- Updated the compact CMPT implementation to compute alignment only on complete-modality samples, keep alignment gradients through both CLS targets, and zero placeholder tokens for missing modalities.
+- Changed `scripts/run.sh` to regenerate prediction artifacts from scratch before evaluation; a new compute job is required before restoring `core_claim`.
+
+### [2026-06-12 17:32] - core_claim_plus
+- Final verification reconciled milestone metadata with the prior successful scaled sweep.
+- `python validate.py --compare` passes on the saved six-weight benchmark artifacts, including import separation, artifact-based evaluation, and train/test checks.
+- The gym remains at `core_claim_plus` because the reproduced results cover the core missing-modality claim plus an alignment-weight sweep on a scaled synthetic benchmark.
+
+</details>
+
+### Iteration 11: claude-opus-5-5 (hardener)
+- **Milestone**: `core_claim_plus` | **Status**: error
+- **Working time**: 23m | **GPU**: 1.7h
+- **Jobs**: 10 total (9 completed, 0 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-06-12 16:48] - core_claim
+- Completed a scaled CMPT reproduction on a paired-token benchmark.
+- The implemented method preserves the paper's core computation: CMPT tokens, rank-1 LoRA attention adapters, alignment loss, missing-modality gating, and additive fusion.
+- Prior completed jobs showed CMPT improves missing-modality accuracy over the no-alignment baseline while preserving high complete-modality accuracy.
+
+### [2026-06-12 16:48] - core_claim
+- Expanded the reference contract to the full UPMC Food-101 Table 5 alignment-weight sweep and corrected image/text missing-direction naming.
+- Prepared a follow-up compute job to run the additional alignment weights before considering `core_claim_plus`.
+
+### [2026-06-12 17:04] - core_claim
+- Continued from the reset audit state and restored `core_claim` after verifying the implementation is the actual CMPT algorithm, evaluation is independent of `method/`, and existing scores come from saved predictions.
+- Found that the expanded alignment-sweep results were not yet present in `scores.json`; prepared a resubmission to generate them.
+
+### [2026-06-12 17:05] - core_claim_plus
+- Job `1d2fd051-536` completed the full scaled alignment-weight sweep for `lambda = 0.0, 0.1, 0.2, 0.3, 0.4, 0.5`.
+- Every positive alignment weight improved average missing-modality accuracy over the no-alignment CMPT baseline while preserving high complete-input accuracy.
+- `python validate.py --compare` passed, including import separation and evaluator-output checks.
+
+### [2026-06-12 17:20] - core_claim_plus
+- Completed final verification for gym readiness.
+- Fixed method-agnostic documentation, generic experiment names, stale derived scoring metrics, and tracking for the small benchmark data file.
+- `python validate.py --compare` passed after verification fixes.
+
+### [2026-06-12 17:28] - method_runs
+- Integrity audit found the prior scaled run did not explicitly apply missing-modality placeholders before encoding and detached the alignment targets.
+- Updated the compact CMPT implementation to compute alignment only on complete-modality samples, keep alignment gradients through both CLS targets, and zero placeholder tokens for missing modalities.
+- Changed `scripts/run.sh` to regenerate prediction artifacts from scratch before evaluation; a new compute job is required before restoring `core_claim`.
+
+### [2026-06-12 17:32] - core_claim_plus
+- Final verification reconciled milestone metadata with the prior successful scaled sweep.
+- `python validate.py --compare` passes on the saved six-weight benchmark artifacts, including import separation, artifact-based evaluation, and train/test checks.
+- The gym remains at `core_claim_plus` because the reproduced results cover the core missing-modality claim plus an alignment-weight sweep on a scaled synthetic benchmark.
+
+</details>
+
+### Iteration 11: claude-opus-5-5 (hardener)
+- **Milestone**: `core_claim_plus` | **Status**: done
+- **Working time**: 19m | **GPU**: 0.0h
+- **Jobs**: 11 total (10 completed, 0 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-06-12 16:48] - core_claim
+- Completed a scaled CMPT reproduction on a paired-token benchmark.
+- The implemented method preserves the paper's core computation: CMPT tokens, rank-1 LoRA attention adapters, alignment loss, missing-modality gating, and additive fusion.
+- Prior completed jobs showed CMPT improves missing-modality accuracy over the no-alignment baseline while preserving high complete-modality accuracy.
+
+### [2026-06-12 16:48] - core_claim
+- Expanded the reference contract to the full UPMC Food-101 Table 5 alignment-weight sweep and corrected image/text missing-direction naming.
+- Prepared a follow-up compute job to run the additional alignment weights before considering `core_claim_plus`.
+
+### [2026-06-12 17:04] - core_claim
+- Continued from the reset audit state and restored `core_claim` after verifying the implementation is the actual CMPT algorithm, evaluation is independent of `method/`, and existing scores come from saved predictions.
+- Found that the expanded alignment-sweep results were not yet present in `scores.json`; prepared a resubmission to generate them.
+
+### [2026-06-12 17:05] - core_claim_plus
+- Job `1d2fd051-536` completed the full scaled alignment-weight sweep for `lambda = 0.0, 0.1, 0.2, 0.3, 0.4, 0.5`.
+- Every positive alignment weight improved average missing-modality accuracy over the no-alignment CMPT baseline while preserving high complete-input accuracy.
+- `python validate.py --compare` passed, including import separation and evaluator-output checks.
+
+### [2026-06-12 17:20] - core_claim_plus
+- Completed final verification for gym readiness.
+- Fixed method-agnostic documentation, generic experiment names, stale derived scoring metrics, and tracking for the small benchmark data file.
+- `python validate.py --compare` passed after verification fixes.
+
+### [2026-06-12 17:28] - method_runs
+- Integrity audit found the prior scaled run did not explicitly apply missing-modality placeholders before encoding and detached the alignment targets.
+- Updated the compact CMPT implementation to compute alignment only on complete-modality samples, keep alignment gradients through both CLS targets, and zero placeholder tokens for missing modalities.
+- Changed `scripts/run.sh` to regenerate prediction artifacts from scratch before evaluation; a new compute job is required before restoring `core_claim`.
+
+### [2026-06-12 17:32] - core_claim_plus
+- Final verification reconciled milestone metadata with the prior successful scaled sweep.
+- `python validate.py --compare` passes on the saved six-weight benchmark artifacts, including import separation, artifact-based evaluation, and train/test checks.
+- The gym remains at `core_claim_plus` because the reproduced results cover the core missing-modality claim plus an alignment-weight sweep on a scaled synthetic benchmark.
+
+### [2026-12-06 20:30] - core_claim_plus
+- Final hardening: hidden generator and test pairs, pretrained frozen encoders, a TorchScript artifact contract with parameters counted from the artifact, and the paper's settings and official head restored.
+- Reference 69.39 vs λ = 0 68.95 vs modality dropout 49.87 vs plain baseline 24.77 missing-average accuracy on the hidden test. The Table 5 λ sweep is in the paper's direction. Details in `HARDENING.md`.
 
 </details>
 
