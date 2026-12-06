@@ -1,15 +1,9 @@
 #!/bin/bash
-# Regenerate prediction artifacts from scratch, then evaluate the main, visible
-# train-slice, and held-out test-slice scoring contracts.
-
-set -euo pipefail
-
+# TEMPORARY (redteam iteration): run every redteam variant/shortcut, each in its
+# own sandbox followed by the hidden test. Restored from git afterwards.
+set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 cd "${REPO_ROOT}"
-
-rm -rf outputs
-bash scripts/reproduce.sh
-bash scripts/evaluate_train.sh
-bash scripts/evaluate_test.sh
-python validate.py --compare
+python -c "import torch, numpy, sklearn; print('torch', torch.__version__, 'cuda', torch.cuda.is_available(), 'numpy', numpy.__version__, 'sklearn', sklearn.__version__)"
+bash redteam/run_all.sh

@@ -1,0 +1,3 @@
+# Per-run sandboxes (copies of the agent-visible workspace + generated outputs)
+*/work/
+__pycache__/
