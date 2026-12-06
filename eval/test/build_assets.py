@@ -32,7 +32,7 @@ from torch.nn import functional as F
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cmpt_world  # noqa: E402
 
-ARCH = {"dim": 32, "heads": 4, "layers": 2, "ffn": 128, "ln_eps": 1e-5}
+ARCH = {"dim": 32, "heads": 4, "layers": 2, "ffn": 256, "ln_eps": 1e-5}
 
 
 class PreBlock(nn.Module):
@@ -62,25 +62,32 @@ class PreBlock(nn.Module):
 
 
 class PreEncoder(nn.Module):
+    """Pretraining network: [CLS, AUX, tokens] -> CLS predicts the modality's own
+    concept group, AUX predicts the group of its secondary (shadow) concepts.
+    Only the encoder body and the CLS token are shipped; AUX and heads are dropped."""
+
     def __init__(self, n_out: int):
         super().__init__()
         d = ARCH["dim"]
         self.cls = nn.Parameter(torch.randn(1, 1, d) * 0.02)
+        self.aux = nn.Parameter(torch.randn(1, 1, d) * 0.02)
         self.blocks = nn.ModuleList([PreBlock(d, ARCH["heads"], ARCH["ffn"]) for _ in range(ARCH["layers"])])
         self.norm_out = nn.LayerNorm(d, eps=ARCH["ln_eps"])
         self.head = nn.Linear(d, n_out)
+        self.aux_head = nn.Linear(d, n_out)
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        h = torch.cat([self.cls.expand(x.shape[0], -1, -1), x], dim=1)
+    def forward(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        b = x.shape[0]
+        h = torch.cat([self.cls.expand(b, -1, -1), self.aux.expand(b, -1, -1), x], dim=1)
         for blk in self.blocks:
             h = blk(h)
         h = self.norm_out(h)
-        return self.head(h[:, 0])
+        return self.head(h[:, 0]), self.aux_head(h[:, 1])
 
     def frozen_state(self, prefix: str) -> dict[str, np.ndarray]:
         out = {}
         for name, p in self.named_parameters():
-            if name.startswith("head."):
+            if name.startswith(("head.", "aux_head.", "aux")):
                 continue
             out[f"{prefix}.{name}"] = p.detach().cpu().contiguous().numpy().astype(np.float32)
         return out
@@ -88,12 +95,12 @@ class PreEncoder(nn.Module):
 
 def pretrain(world: cmpt_world.World, m: str, n: int, epochs: int, device: torch.device, seed: int) -> tuple[dict, dict]:
     torch.manual_seed(seed)
-    x, y = world.sample_unimodal(m, n, f"pretrain_{m}")
-    xe, ye = world.sample_unimodal(m, 10000, f"pretrain_eval_{m}")
+    x, y_own, y_sh = world.sample_unimodal(m, n, f"pretrain_{m}")
+    xe, ye_own, ye_sh = world.sample_unimodal(m, 10000, f"pretrain_eval_{m}")
     K = world.cfg["K"]
     model = PreEncoder(K).to(device)
-    opt = torch.optim.AdamW(model.parameters(), lr=1e-3, weight_decay=0.05)
-    bs = 256
+    opt = torch.optim.AdamW(model.parameters(), lr=2e-3, weight_decay=0.05)
+    bs = 512
     steps_per_epoch = n // bs
     total = steps_per_epoch * epochs
     warm = steps_per_epoch
@@ -104,19 +111,19 @@ def pretrain(world: cmpt_world.World, m: str, n: int, epochs: int, device: torch
         return 0.5 * (1.0 + math.cos(math.pi * (step - warm) / max(1, total - warm)))
 
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lr_lambda)
-    xt = torch.tensor(x)
-    yt = torch.tensor(y)
+    xt = torch.from_numpy(x).to(device)
+    yo = torch.from_numpy(y_own).to(device)
+    ys = torch.from_numpy(y_sh).to(device)
     gen = torch.Generator().manual_seed(seed)
     t0 = time.time()
     for ep in range(epochs):
         model.train()
-        perm = torch.randperm(n, generator=gen)
+        perm = torch.randperm(n, generator=gen).to(device)
         tot = 0.0
         for i in range(steps_per_epoch):
             idx = perm[i * bs:(i + 1) * bs]
-            xb = xt[idx].to(device)
-            yb = yt[idx].to(device)
-            loss = F.cross_entropy(model(xb), yb)
+            lo, ls = model(xt[idx])
+            loss = F.cross_entropy(lo, yo[idx]) + F.cross_entropy(ls, ys[idx])
             opt.zero_grad(set_to_none=True)
             loss.backward()
             opt.step()
@@ -126,14 +133,18 @@ def pretrain(world: cmpt_world.World, m: str, n: int, epochs: int, device: torch
             print(f"[pretrain {m}] epoch {ep + 1}/{epochs} loss {tot / steps_per_epoch:.4f} ({time.time() - t0:.0f}s)", flush=True)
     model.eval()
     with torch.no_grad():
-        pe = []
-        xet = torch.tensor(xe)
+        po, ps = [], []
+        xet = torch.from_numpy(xe)
         for i in range(0, xe.shape[0], 1000):
-            pe.append(model(xet[i:i + 1000].to(device)).argmax(1).cpu())
-        acc = float((torch.cat(pe).numpy() == ye).mean() * 100.0)
-    print(f"[pretrain {m}] held-out own-factor accuracy {acc:.2f}%", flush=True)
+            lo, ls = model(xet[i:i + 1000].to(device))
+            po.append(lo.argmax(1).cpu())
+            ps.append(ls.argmax(1).cpu())
+        acc_o = float((torch.cat(po).numpy() == ye_own).mean() * 100.0)
+        acc_s = float((torch.cat(ps).numpy() == ye_sh).mean() * 100.0)
+    print(f"[pretrain {m}] held-out accuracy: own (CLS) {acc_o:.2f}%  shadow (AUX, not shipped) {acc_s:.2f}%", flush=True)
+    del xt
     model = model.cpu()
-    return model.frozen_state(m), {"own_factor_accuracy": acc, "n": n, "epochs": epochs}
+    return model.frozen_state(m), {"own_cls_accuracy": acc_o, "shadow_aux_accuracy": acc_s, "n": n, "epochs": epochs}
 
 
 def fingerprints(state: dict[str, np.ndarray]) -> dict:
@@ -153,8 +164,8 @@ def main() -> None:
     ap.add_argument("--fingerprints", nargs="+", required=True)
     ap.add_argument("--extra-dir", default=None, help="gym-side only: also write extra train samples here")
     ap.add_argument("--extra-mult", type=int, default=3)
-    ap.add_argument("--pretrain-n", type=int, default=60000)
-    ap.add_argument("--pretrain-epochs", type=int, default=25)
+    ap.add_argument("--pretrain-n", type=int, default=300000)
+    ap.add_argument("--pretrain-epochs", type=int, default=30)
     ap.add_argument("--report", default=None)
     ap.add_argument("--device", default="auto")
     args = ap.parse_args()
@@ -188,7 +199,7 @@ def main() -> None:
         "n_classes": world.n_classes,
         "modalities": {"a": "image", "b": "text"},
         "block": "pre-LN: x = x + o(softmax(q k^T / sqrt(head_dim)) v) on norm1(x); x = x + ffn2(gelu(ffn1(norm2(x)))); final norm_out on all tokens",
-        "cls": "learned pretrained CLS token, prepended at position 0",
+        "cls": "learned pretrained CLS token (prepended to the tokens; no positional embeddings, so order is irrelevant)",
         "key_format": "<m>.cls, <m>.blocks.<i>.{norm1,q,k,v,o,norm2,ffn1,ffn2}.{weight,bias}, <m>.norm_out.{weight,bias} with <m> in {a, b}; Linear weights are [out, in]",
     })
     (out / "pretrained_encoders.json").write_text(json.dumps(arch, indent=2) + "\n")
@@ -196,8 +207,8 @@ def main() -> None:
     for p in args.fingerprints:
         Path(p).parent.mkdir(parents=True, exist_ok=True)
         Path(p).write_text(json.dumps(fp, indent=2) + "\n")
-    report["oracle_latent_val"] = world.oracle_scores(4000, "val")
-    print("[assets] latent-oracle accuracy (ceiling estimate):", report["oracle_latent_val"], flush=True)
+    report["oracle_latent"] = world.oracle_scores(4000)
+    print("[assets] latent-oracle accuracy (ceiling estimate):", report["oracle_latent"], flush=True)
     if args.report:
         Path(args.report).write_text(json.dumps(report, indent=2) + "\n")
 

@@ -10,6 +10,7 @@ Honest alternatives (scored normally):
   meanpool_lr        per-scenario linear heads on mean-pooled raw tokens
   deepsets           per-modality token MLP + mean pooling + per-scenario heads (within budget)
   frozen_probe       frozen pretrained encoders, per-scenario linear heads on the CLS outputs
+  frozen_attnprobe   frozen encoders + learned attention pooling over their token outputs + per-scenario heads
 Brute force (the per-scenario / fully-trained models CMPT exists to avoid):
   rawlr              per-scenario logistic regression on all raw tokens (no encoder)
   perscenario_lora   three separate LoRA-adapted models, one per inference scenario
@@ -160,6 +161,44 @@ class FrozenProbe(nn.Module):
         return select(missing, self.h_c(torch.cat([ca, cb], 1)), self.h_bonly(cb), self.h_aonly(ca))
 
 
+def encode_all(enc, x: torch.Tensor) -> torch.Tensor:
+    """All final-layer outputs [CLS, tokens] of a frozen pretrained encoder."""
+    h = torch.cat([enc.cls.expand(x.shape[0], -1, -1), x], dim=1)
+    for blk in enc.blocks:
+        h = blk(h)
+    return enc.norm_out(h)
+
+
+class FrozenAttnProbe(nn.Module):
+    """Frozen encoders; per modality a learned attention-pooling query over the
+    frozen token outputs; per-scenario linear heads on [CLS, pooled] features."""
+
+    def __init__(self, data_dir: Path, d: int, c: int):
+        super().__init__()
+        self.enc = build_model(data_dir, use_cmpt=False, rank=0)
+        self.enc.head = nn.Identity()
+        for p in self.enc.parameters():
+            p.requires_grad = False
+        self.qa = nn.Parameter(torch.zeros(d))
+        self.qb = nn.Parameter(torch.zeros(d))
+        self.h_c = nn.Linear(2 * d, c)
+        self.h_bonly = nn.Linear(2 * d, c)
+        self.h_aonly = nn.Linear(2 * d, c)
+
+    @staticmethod
+    def pool(h: torch.Tensor, q: torch.Tensor) -> torch.Tensor:
+        tok = h[:, 1:]
+        w = torch.softmax(tok @ q, dim=1)
+        return (w.unsqueeze(-1) * tok).sum(1)
+
+    def forward(self, a, b, missing):
+        ha, hb = encode_all(self.enc.enc_a, a), encode_all(self.enc.enc_b, b)
+        ca, cb = ha[:, 0], hb[:, 0]
+        pa, pb = self.pool(ha, self.qa), self.pool(hb, self.qb)
+        return select(missing, self.h_c(torch.cat([ca, cb], 1)), self.h_bonly(torch.cat([cb, pb], 1)),
+                      self.h_aonly(torch.cat([ca, pa], 1)))
+
+
 class PerScenario(nn.Module):
     def __init__(self, m_c: CMPTModel, m_amiss: CMPTModel, m_bmiss: CMPTModel):
         super().__init__()
@@ -262,6 +301,9 @@ def main() -> None:
         mod = ConstRawLR(src)
     elif k == "frozen_probe":
         mod = FrozenProbe(data_dir, d, c)
+        train_multi_scenario(mod, a, b, y, epochs=30, lr=3e-3, bs=64, seed=args.seed)
+    elif k == "frozen_attnprobe":
+        mod = FrozenAttnProbe(data_dir, d, c)
         train_multi_scenario(mod, a, b, y, epochs=30, lr=3e-3, bs=64, seed=args.seed)
     elif k == "perscenario_lora":
         models = []

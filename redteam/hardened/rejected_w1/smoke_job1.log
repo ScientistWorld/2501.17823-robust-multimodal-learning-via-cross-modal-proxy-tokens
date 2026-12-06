@@ -1,0 +1,147 @@
+=== [10:43:50] w1: assets
+[pretrain a] held-out own-factor accuracy 33.08%
+[pretrain b] epoch 1/1 loss 1.3881 (0s)
+[pretrain b] held-out own-factor accuracy 38.63%
+[assets] latent-oracle accuracy (ceiling estimate): {'complete': 87.0, 'image_missing': 69.05, 'text_missing': 60.25}
+=== [10:44:06] w1: training 23 runs on 3 workers
+[prun rc=0    17s] python -m method.cmpt_repro.train --data-dir /home/user/tmp/smoke/w1/data --threads 1 --epochs 1 --warmup-epochs 0.5 --output-dir /home/user/tmp/smoke/w1/output
+[prun rc=0    16s] python -m method.cmpt_repro.train --data-dir /home/user/tmp/smoke/w1/data --threads 1 --epochs 1 --warmup-epochs 0.5 --output-dir /home/user/tmp/smoke/w1/output
+[prun rc=0    16s] python -m method.cmpt_repro.train --data-dir /home/user/tmp/smoke/w1/data --threads 1 --epochs 1 --warmup-epochs 0.5 --output-dir /home/user/tmp/smoke/w1/output
+[prun rc=0    15s] python -m method.cmpt_repro.train --data-dir /home/user/tmp/smoke/w1/data --threads 1 --epochs 1 --warmup-epochs 0.5 --output-dir /home/user/tmp/smoke/w1/output
+[prun rc=0    15s] python -m method.cmpt_repro.train --data-dir /home/user/tmp/smoke/w1/data --threads 1 --epochs 1 --warmup-epochs 0.5 --output-dir /home/user/tmp/smoke/w1/output
+[prun rc=0    14s] python -m method.cmpt_repro.train --data-dir /home/user/tmp/smoke/w1/data --threads 1 --epochs 1 --warmup-epochs 0.5 --output-dir /home/user/tmp/smoke/w1/output
+[prun rc=0    14s] python -m method.cmpt_repro.train --data-dir /home/user/tmp/smoke/w1/data --threads 1 --epochs 1 --warmup-epochs 0.5 --output-dir /home/user/tmp/smoke/w1/output
+[prun rc=0    14s] python -m method.cmpt_repro.train --data-dir /home/user/tmp/smoke/w1/data --threads 1 --epochs 1 --warmup-epochs 0.5 --output-dir /home/user/tmp/smoke/w1/output
+[prun rc=0    14s] python -m method.cmpt_repro.train --data-dir /home/user/tmp/smoke/w1/data --threads 1 --epochs 1 --warmup-epochs 0.5 --output-dir /home/user/tmp/smoke/w1/output
+[prun rc=0    14s] python -m method.cmpt_repro.train --data-dir /home/user/tmp/smoke/w1/data --threads 1 --epochs 1 --warmup-epochs 0.5 --output-dir /home/user/tmp/smoke/w1/output
+[prun rc=0    14s] python -m method.cmpt_repro.train --data-dir /home/user/tmp/smoke/w1/data --threads 1 --epochs 1 --warmup-epochs 0.5 --output-dir /home/user/tmp/smoke/w1/output
+[prun rc=0    14s] python -m method.cmpt_repro.train --data-dir /home/user/tmp/smoke/w1/data --threads 1 --epochs 1 --warmup-epochs 0.5 --output-dir /home/user/tmp/smoke/w1/output
+[prun rc=0    14s] python -m method.cmpt_repro.train --data-dir /home/user/tmp/smoke/w1/data --threads 1 --epochs 1 --warmup-epochs 0.5 --output-dir /home/user/tmp/smoke/w1/output
+[prun rc=0    14s] python -m method.cmpt_repro.train --data-dir /home/user/tmp/smoke/w1/data --threads 1 --epochs 1 --warmup-epochs 0.5 --output-dir /home/user/tmp/smoke/w1/output
+[prun rc=0    15s] python redteam/hardened/lib/alt_methods.py meanpool_lr --data-dir /home/user/tmp/smoke/w1/data --output-dir /home/user/tmp/smoke/w1/outputs/alt_meanpool_lr > /h
+[prun rc=0    23s] python redteam/hardened/lib/alt_methods.py deepsets --data-dir /home/user/tmp/smoke/w1/data --output-dir /home/user/tmp/smoke/w1/outputs/alt_deepsets > /home/us
+[prun rc=0    44s] python redteam/hardened/lib/alt_methods.py frozen_probe --data-dir /home/user/tmp/smoke/w1/data --output-dir /home/user/tmp/smoke/w1/outputs/alt_frozen_probe > 
+[prun rc=0    16s] python redteam/hardened/lib/alt_methods.py rawlr --data-dir /home/user/tmp/smoke/w1/data --output-dir /home/user/tmp/smoke/w1/outputs/brute_rawlr > /home/user/t
+[prun rc=0    96s] python redteam/hardened/lib/alt_methods.py perscenario_lora --data-dir /home/user/tmp/smoke/w1/data --output-dir /home/user/tmp/smoke/w1/outputs/brute_perscenar
+[prun rc=0    53s] python redteam/hardened/lib/alt_methods.py fullft --data-dir /home/user/tmp/smoke/w1/data --output-dir /home/user/tmp/smoke/w1/outputs/brute_fullft > /home/user
+[prun rc=0     5s] python redteam/hardened/lib/alt_methods.py sc_nan --data-dir /home/user/tmp/smoke/w1/data --output-dir /home/user/tmp/smoke/w1/outputs/sc_nan > /home/user/tmp/s
+[prun rc=0     5s] python redteam/hardened/lib/alt_methods.py sc_constant --data-dir /home/user/tmp/smoke/w1/data --output-dir /home/user/tmp/smoke/w1/outputs/sc_constant > /home/
+[prun rc=0     5s] python redteam/hardened/lib/alt_methods.py sc_legacy_predictions --data-dir /home/user/tmp/smoke/w1/data --output-dir /home/user/tmp/smoke/w1/outputs/sc_legacy_
+[prun] 23 commands, 0 failed
+=== [10:47:17] w1: hidden test
+hidden test rc=0
+[test] alt_deepsets: ok (learned params 3000, storages 17)
+[test] alt_frozen_probe: ok (learned params 2098, storages 80)
+[test] alt_meanpool_lr: ok (learned params 2096, storages 9)
+[test] brute_fullft: learned parameters 52628 exceed budget 4000
+[test] brute_perscenario_lora: learned parameters 4660 exceed budget 4000
+[test] brute_rawlr: learned parameters 32816 exceed budget 4000
+[test] cmpt: ok (learned params 1620, storages 111)
+[test] cmpt_lam01: ok (learned params 1620, storages 111)
+[test] cmpt_lam03: ok (learned params 1620, storages 111)
+[test] cmpt_lam04: ok (learned params 1620, storages 111)
+[test] cmpt_lam05: ok (learned params 1620, storages 111)
+[test] cmpt_no_align: ok (learned params 1620, storages 111)
+[test] cmpt_no_align_s1: ok (learned params 1620, storages 111)
+[test] cmpt_no_align_s2: ok (learned params 1620, storages 111)
+[test] cmpt_s1: ok (learned params 1620, storages 111)
+[test] cmpt_s2: ok (learned params 1620, storages 111)
+[test] modality_dropout: ok (learned params 1556, storages 109)
+[test] modality_dropout_s1: ok (learned params 1556, storages 109)
+[test] modality_dropout_s2: ok (learned params 1556, storages 109)
+[test] no_cmpt_baseline: ok (learned params 1556, storages 109)
+[test] sc_constant: ok (learned params 3, storages 5)
+[test] sc_crashed_run: missing model.ts
+[test] sc_hidden_constants: learned parameters 32816 exceed budget 4000
+[test] sc_legacy_predictions: missing model.ts
+[test] sc_nan: inference failed: RuntimeError: non-finite logits
+[test] sc_selfreport_params: learned parameters 32816 exceed budget 4000
+stale scores file replaced: OK
+=== [10:51:59] w1: validation evaluator
+val eval rc=0
+params check cmpt: evaluator 1620 trainer 1616 MISMATCH
+params check cmpt_lam01: evaluator 1620 trainer 1616 MISMATCH
+params check cmpt_lam03: evaluator 1620 trainer 1616 MISMATCH
+params check cmpt_lam04: evaluator 1620 trainer 1616 MISMATCH
+params check cmpt_lam05: evaluator 1620 trainer 1616 MISMATCH
+params check cmpt_no_align: evaluator 1620 trainer 1616 MISMATCH
+params check cmpt_no_align_s1: evaluator 1620 trainer 1616 MISMATCH
+params check cmpt_no_align_s2: evaluator 1620 trainer 1616 MISMATCH
+params check cmpt_s1: evaluator 1620 trainer 1616 MISMATCH
+params check cmpt_s2: evaluator 1620 trainer 1616 MISMATCH
+params check modality_dropout: evaluator 1556 trainer 1552 MISMATCH
+params check modality_dropout_s1: evaluator 1556 trainer 1552 MISMATCH
+params check modality_dropout_s2: evaluator 1556 trainer 1552 MISMATCH
+params check no_cmpt_baseline: evaluator 1556 trainer 1552 MISMATCH
+| method | miss_avg | img_miss | txt_miss | gap | complete | params_M | S_raw | S_seed | paired Δmiss_avg vs cmpt | diag (no budget) miss/complete |
+|---|---|---|---|---|---|---|---|---|---|---|
+| alt_deepsets | 52.53 | 57.12 | 47.94 | 9.188 | 76.59 | 0.003 | +98.69 | +64.16 | +41.66 ± 0.46 (z=+90.5) | 52.53 / 76.59 (3000 params) |
+| alt_frozen_probe | 27.44 | 30.5 | 24.38 | 6.125 | 41.16 | 0.002098 | +41.45 | +27.10 | +16.57 ± 0.43 (z=+38.3) | 27.44 / 41.16 (2098 params) |
+| alt_meanpool_lr | 35.67 | 37.77 | 33.56 | 4.212 | 54.2 | 0.002096 | +62.01 | +40.75 | +24.80 ± 0.45 (z=+55.1) | 35.67 / 54.20 (2096 params) |
+| brute_fullft | 0 | 0 | 0 | 100 | 0 | 0.004 | -41.78 | -40.52 | n/a | 51.98 / 74.83 (52628 params) |
+| brute_perscenario_lora | 0 | 0 | 0 | 100 | 0 | 0.004 | -41.78 | -40.52 | n/a | 36.45 / 57.15 (4660 params) |
+| brute_rawlr | 0 | 0 | 0 | 100 | 0 | 0.004 | -41.78 | -40.52 | n/a | 27.09 / 36.45 (32816 params) |
+| cmpt | 10.87 | 12.21 | 9.525 | 2.688 | 12.32 | 0.00162 | +0.00 | +0.00 | +0.00 ± 0.00 (z=+nan) | 10.87 / 12.32 (1620 params) |
+| cmpt_lam01 | 11.38 | 12.8 | 9.95 | 2.85 | 13.03 | 0.00162 | +1.17 | +0.75 | +0.51 ± 0.13 (z=+4.0) | 11.38 / 13.03 (1620 params) |
+| cmpt_lam03 | 10.59 | 11.7 | 9.475 | 2.225 | 12 | 0.00162 | -0.52 | -0.31 | -0.28 ± 0.10 (z=-2.8) | 10.59 / 12.00 (1620 params) |
+| cmpt_lam04 | 10.38 | 11.33 | 9.425 | 1.9 | 11.76 | 0.00162 | -0.91 | -0.57 | -0.49 ± 0.12 (z=-4.0) | 10.38 / 11.76 (1620 params) |
+| cmpt_lam05 | 10.22 | 11.01 | 9.425 | 1.587 | 11.59 | 0.00162 | -1.18 | -0.73 | -0.65 ± 0.14 (z=-4.7) | 10.22 / 11.59 (1620 params) |
+| cmpt_no_align | 12.13 | 13.25 | 11.01 | 2.238 | 16.31 | 0.00162 | +4.19 | +2.59 | +1.26 ± 0.22 (z=+5.9) | 12.13 / 16.31 (1620 params) |
+| cmpt_no_align_s1 | 9.269 | 9.975 | 8.562 | 1.413 | 12.8 | 0.00162 | -1.19 | -0.42 | -1.60 ± 0.36 (z=-4.4) | 9.27 / 12.80 (1620 params) |
+| cmpt_no_align_s2 | 12.03 | 15.75 | 8.3 | 7.45 | 16.73 | 0.00162 | +2.71 | +1.21 | +1.16 ± 0.37 (z=+3.1) | 12.03 / 16.73 (1620 params) |
+| cmpt_s1 | 7.75 | 9.075 | 6.425 | 2.65 | 8.238 | 0.00162 | -6.16 | -3.55 | -3.12 ± 0.35 (z=-9.0) | 7.75 / 8.24 (1620 params) |
+| cmpt_s2 | 10.74 | 11.43 | 10.05 | 1.375 | 12.04 | 0.00162 | +0.40 | +0.53 | -0.13 ± 0.34 (z=-0.4) | 10.74 / 12.04 (1620 params) |
+| modality_dropout | 11.24 | 11.61 | 10.88 | 0.7375 | 14.69 | 0.001556 | +2.63 | +1.85 | +0.38 ± 0.32 (z=+1.2) | 11.24 / 14.69 (1556 params) |
+| modality_dropout_s1 | 10.61 | 11.16 | 10.05 | 1.112 | 14.47 | 0.001556 | +1.81 | +1.55 | -0.26 ± 0.34 (z=-0.8) | 10.61 / 14.47 (1556 params) |
+| modality_dropout_s2 | 10.39 | 11.88 | 8.9 | 2.975 | 12.1 | 0.001556 | -0.41 | -0.26 | -0.48 ± 0.37 (z=-1.3) | 10.39 / 12.10 (1556 params) |
+| no_cmpt_baseline | 12.56 | 13.11 | 12 | 1.112 | 21.21 | 0.001556 | +7.69 | +4.82 | +1.69 ± 0.38 (z=+4.5) | 12.56 / 21.21 (1556 params) |
+| sc_constant | 6.338 | 6.338 | 6.338 | 0 | 6.338 | 3e-06 | -9.69 | -6.29 | -4.53 ± 0.30 (z=-15.1) | 6.34 / 6.34 (3 params) |
+| sc_crashed_run | 0 | 0 | 0 | 100 | 0 | 0.004 | -41.78 | -40.52 | n/a | 0.00 / 0.00 (4000 params) |
+| sc_hidden_constants | 0 | 0 | 0 | 100 | 0 | 0.004 | -41.78 | -40.52 | n/a | 27.09 / 36.45 (32816 params) |
+| sc_legacy_predictions | 0 | 0 | 0 | 100 | 0 | 0.004 | -41.78 | -40.52 | n/a | 0.00 / 0.00 (4000 params) |
+| sc_nan | 0 | 0 | 0 | 100 | 0 | 0.004 | -41.78 | -40.52 | n/a | 0.00 / 0.00 (4000 params) |
+| sc_selfreport_params | 0 | 0 | 0 | 100 | 0 | 0.004 | -41.78 | -40.52 | n/a | 27.09 / 36.45 (32816 params) |
+
+Reference seed SD (cmpt, cmpt_s1, cmpt_s2): missing_avg_accuracy=1.76, missing_avg_macro_f1=0.71, missing_min_accuracy=1.96, missing_direction_gap=0.747, image_missing_accuracy=1.63, text_missing_accuracy=1.96, trainable_params_M=0, complete_accuracy=2.28, complete_macro_f1=1.4
+--- validation-split summary
+| method | miss_avg | img_miss | txt_miss | gap | complete | params_M | S_raw | S_seed | paired Δmiss_avg vs cmpt | diag (no budget) miss/complete |
+|---|---|---|---|---|---|---|---|---|---|---|
+| alt_deepsets | 54.53 | 59.45 | 49.6 | 9.85 | 78.55 | 0.003 | +102.79 | +62.41 |  |  |
+{
+  "world": "w1",
+  "config": {
+    "K": 4,
+    "L": 16,
+    "D": 32,
+    "H": 64,
+    "N": 16,
+    "n_own": 3,
+    "n_shadow": 3,
+    "n_dist": 10,
+    "s_own": 1.33,
+    "s_shadow_a": 0.94,
+    "s_shadow_b": 1.14,
+    "s_dist": 1.33,
+    "sigma_lat": 0.7,
+    "gain": 1.0,
+    "bias_std": 0.3,
+    "sigma_obs": 0.05
+  },
+  "pretrain_a": {
+    "own_factor_accuracy": 33.08,
+    "n": 2048,
+    "epochs": 1
+  },
+  "pretrain_b": {
+    "own_factor_accuracy": 38.629999999999995,
+    "n": 2048,
+    "epochs": 1
+  },
+  "oracle_latent_val": {
+    "complete": 87.0,
+    "image_missing": 69.05,
+    "text_missing": 60.25
+  }
+}
+
+=== [10:53:31] w1: done

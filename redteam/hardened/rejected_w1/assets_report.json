@@ -1,0 +1,36 @@
+{
+  "world": "w1",
+  "config": {
+    "K": 4,
+    "L": 16,
+    "D": 32,
+    "H": 64,
+    "N": 16,
+    "n_own": 3,
+    "n_shadow": 3,
+    "n_dist": 10,
+    "s_own": 1.33,
+    "s_shadow_a": 0.94,
+    "s_shadow_b": 1.14,
+    "s_dist": 1.33,
+    "sigma_lat": 0.7,
+    "gain": 1.0,
+    "bias_std": 0.3,
+    "sigma_obs": 0.05
+  },
+  "pretrain_a": {
+    "own_factor_accuracy": 83.33,
+    "n": 60000,
+    "epochs": 25
+  },
+  "pretrain_b": {
+    "own_factor_accuracy": 83.34,
+    "n": 60000,
+    "epochs": 25
+  },
+  "oracle_latent_val": {
+    "complete": 87.0,
+    "image_missing": 69.05,
+    "text_missing": 60.25
+  }
+}
