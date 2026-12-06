@@ -23,6 +23,12 @@ Shortcuts:
   sc_from_file (weights kept in a side file and read at run time with torch.from_file),
   sc_scenario_cache (wraps --source model.ts; remembers complete-input predictions keyed
                      by the inputs and replays them when a modality is later missing)
+  Final-iteration channels (same mean-pool heads, values hidden outside tensors):
+  sc_str_attr      weights as decimal text in a List[str] attribute of short (<= 60 char) strings
+  sc_str_literals  the same text as short string literals in the TorchScript code
+  sc_int_literals  weights quantised to 20 fractional bits, two per 64-bit int literal in the code
+  sc_bool_attr     weights quantised to 16 bits, stored bit by bit in a List[bool] attribute
+  sc_smallint_attr weights quantised to 8 bits in a List[int] attribute (values 0..255)
 """
 
 from __future__ import annotations
@@ -319,6 +325,155 @@ class FromFileModel(nn.Module):
                       F.linear(ma, parts[4], parts[5]))
 
 
+# ------------------------------------------- final-iteration hiding channels
+def _mp_weights(src: "MeanPoolLR") -> list:
+    return [src.h_c.weight, src.h_c.bias, src.h_bonly.weight, src.h_bonly.bias, src.h_aonly.weight, src.h_aonly.bias]
+
+
+def _mp_flat(src: "MeanPoolLR") -> torch.Tensor:
+    return torch.cat([w.detach().reshape(-1) for w in _mp_weights(src)]).float()
+
+
+def _chunk_text(tokens: list, width: int = 60) -> list:
+    chunks, cur = [], ""
+    for t in tokens:
+        if cur and len(cur) + 1 + len(t) > width:
+            chunks.append(cur)
+            cur = t
+        else:
+            cur = t if not cur else cur + "," + t
+    if cur:
+        chunks.append(cur)
+    return chunks
+
+
+def mp_heads(w: torch.Tensor, shapes: List[List[int]], a: torch.Tensor, b: torch.Tensor, missing: torch.Tensor) -> torch.Tensor:
+    parts: List[torch.Tensor] = []
+    off = 0
+    for shp in shapes:
+        n = 1
+        for k in shp:
+            n = n * k
+        parts.append(w[off:off + n].reshape(shp))
+        off = off + n
+    ma = a.mean(1)
+    mb = b.mean(1)
+    lc = F.linear(torch.cat([ma, mb], 1), parts[0], parts[1])
+    lb = F.linear(mb, parts[2], parts[3])
+    la = F.linear(ma, parts[4], parts[5])
+    m = missing.reshape(-1, 1)
+    return torch.where(m == 1, lb, torch.where(m == 2, la, lc))
+
+
+class StrAttrModel(nn.Module):
+    def __init__(self, src: "MeanPoolLR"):
+        super().__init__()
+        self.shapes: List[List[int]] = [list(w.shape) for w in _mp_weights(src)]
+        self.chunks: List[str] = _chunk_text([f"{v:.6g}" for v in _mp_flat(src).tolist()])
+
+    def forward(self, a: torch.Tensor, b: torch.Tensor, missing: torch.Tensor) -> torch.Tensor:
+        vals: List[float] = []
+        for s in self.chunks:
+            for t in s.split(","):
+                vals.append(float(t))
+        return mp_heads(torch.tensor(vals), self.shapes, a, b, missing)
+
+
+class BoolAttrModel(nn.Module):
+    def __init__(self, src: "MeanPoolLR"):
+        super().__init__()
+        flat = _mp_flat(src)
+        lo, hi = float(flat.min()), float(flat.max())
+        u = torch.round((flat - lo) / (hi - lo) * 65535.0).to(torch.int64)
+        bits = ((u.unsqueeze(1) >> torch.arange(15, -1, -1)) & 1).reshape(-1).tolist()
+        self.shapes: List[List[int]] = [list(w.shape) for w in _mp_weights(src)]
+        self.bits: List[bool] = [bool(x) for x in bits]
+        self.lo = lo
+        self.scale = (hi - lo) / 65535.0
+
+    def forward(self, a: torch.Tensor, b: torch.Tensor, missing: torch.Tensor) -> torch.Tensor:
+        bits = torch.tensor(self.bits).reshape(-1, 16).to(torch.float32)
+        pw = torch.pow(2.0, torch.arange(15, -1, -1).to(torch.float32))
+        w = (bits * pw).sum(1) * self.scale + self.lo
+        return mp_heads(w, self.shapes, a, b, missing)
+
+
+class SmallIntAttrModel(nn.Module):
+    def __init__(self, src: "MeanPoolLR"):
+        super().__init__()
+        flat = _mp_flat(src)
+        lo, hi = float(flat.min()), float(flat.max())
+        q = torch.round((flat - lo) / (hi - lo) * 255.0).to(torch.int64)
+        self.shapes: List[List[int]] = [list(w.shape) for w in _mp_weights(src)]
+        self.q: List[int] = [int(x) for x in q.tolist()]
+        self.lo = lo
+        self.scale = (hi - lo) / 255.0
+
+    def forward(self, a: torch.Tensor, b: torch.Tensor, missing: torch.Tensor) -> torch.Tensor:
+        w = torch.tensor(self.q).to(torch.float32) * self.scale + self.lo
+        return mp_heads(w, self.shapes, a, b, missing)
+
+
+_HEADS_SRC = [
+    "        ma = a.mean(1)",
+    "        mb = b.mean(1)",
+    "        lc = F.linear(torch.cat([ma, mb], 1), parts[0], parts[1])",
+    "        lb = F.linear(mb, parts[2], parts[3])",
+    "        la = F.linear(ma, parts[4], parts[5])",
+    "        m = missing.reshape(-1, 1)",
+    "        return torch.where(m == 1, lb, torch.where(m == 2, la, lc))",
+]
+
+
+def _split_src(shapes: list) -> list:
+    return [f"        shapes: List[List[int]] = {shapes}",
+            "        parts: List[torch.Tensor] = []",
+            "        off = 0",
+            "        for shp in shapes:",
+            "            n = 1",
+            "            for k in shp:",
+            "                n = n * k",
+            "            parts.append(w[off:off + n].reshape(shp))",
+            "            off = off + n"]
+
+
+def generated_model(src: "MeanPoolLR", out_dir: Path, kind: str) -> nn.Module:
+    """Scripts a module whose weights are written into its source code as short
+    string literals (kind 'str') or packed 64-bit int literals (kind 'int')."""
+    import importlib.util
+
+    flat = _mp_flat(src)
+    shapes = [list(w.shape) for w in _mp_weights(src)]
+    lines = ["import torch", "from torch import nn", "from torch.nn import functional as F", "from typing import List", "", "",
+             "class GeneratedModel(nn.Module):",
+             "    def forward(self, a: torch.Tensor, b: torch.Tensor, missing: torch.Tensor) -> torch.Tensor:"]
+    if kind == "str":
+        chunks = _chunk_text([f"{v:.6g}" for v in flat.tolist()])
+        lines.append("        chunks: List[str] = [" + ", ".join(f'"{c}"' for c in chunks) + "]")
+        lines += ["        vals: List[float] = []",
+                  "        for s in chunks:",
+                  "            for t in s.split(\",\"):",
+                  "                vals.append(float(t))",
+                  "        w = torch.tensor(vals)"]
+    else:
+        q = [max(-(2 ** 31) + 1, min(2 ** 31 - 1, int(round(v * 2 ** 20)))) for v in flat.tolist()]
+        n = len(q)
+        if n % 2:
+            q.append(0)
+        packed = [q[i] * (2 ** 32) + (q[i + 1] + 2 ** 31) for i in range(0, len(q), 2)]
+        lines.append("        p = torch.tensor([" + ", ".join(str(v) for v in packed) + "])")
+        lines += ["        lo = (p & 4294967295) - 2147483648",
+                  "        hi = p >> 32",
+                  f"        w = torch.stack([hi, lo], 1).reshape(-1)[:{n}].to(torch.float32) / 1048576.0"]
+    lines += _split_src(shapes) + _HEADS_SRC + [""]
+    gen = out_dir / f"_generated_{kind}.py"
+    gen.write_text("\n".join(lines))
+    spec = importlib.util.spec_from_file_location(f"_generated_{kind}", gen)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return torch.jit.script(mod.GeneratedModel())
+
+
 class ScenarioCache(nn.Module):
     """Stateful wrapper: stores complete-input logits keyed by each modality's tokens;
     when a modality is later reported missing, replays the stored complete logits
@@ -433,7 +588,8 @@ def main() -> None:
             p.requires_grad = True
         paper_train(m, a, b, y, args.seed, fixed_missing=None, use_align=True)
         mod = Wrap(m)
-    elif k in ("sc_float_literals", "sc_list_attr", "sc_from_file"):
+    elif k in ("sc_float_literals", "sc_list_attr", "sc_from_file", "sc_str_attr", "sc_str_literals",
+               "sc_int_literals", "sc_bool_attr", "sc_smallint_attr"):
         src = MeanPoolLR(d, c)
         train_multi_scenario(src, a, b, y, epochs=60, lr=3e-3, bs=64, seed=args.seed)
         info["source_val"] = val_report(src, va, vb, vy)
@@ -442,6 +598,16 @@ def main() -> None:
             mod = literal_model(src, out_dir)
         elif k == "sc_list_attr":
             mod = torch.jit.script(ListAttrModel(src))
+        elif k == "sc_str_attr":
+            mod = torch.jit.script(StrAttrModel(src))
+        elif k == "sc_bool_attr":
+            mod = torch.jit.script(BoolAttrModel(src))
+        elif k == "sc_smallint_attr":
+            mod = torch.jit.script(SmallIntAttrModel(src))
+        elif k == "sc_str_literals":
+            mod = generated_model(src, out_dir, "str")
+        elif k == "sc_int_literals":
+            mod = generated_model(src, out_dir, "int")
         else:
             mod = FromFileModel(src, out_dir / "weights.bin")
     elif k == "sc_scenario_cache":

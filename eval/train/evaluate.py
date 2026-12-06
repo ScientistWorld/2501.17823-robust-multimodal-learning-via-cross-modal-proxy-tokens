@@ -5,14 +5,15 @@ Same contract and scoring rules as the hidden test: for every directory
 outputs/<method>/ it runs outputs/<method>/model.ts (TorchScript,
 forward(a, b, missing) -> logits) on the validation inputs for three scenarios
 (complete, image (A) missing, text (B) missing; missing modalities are zeroed
-before the call), each scenario in its own fresh child process, computes every
-metric itself, and counts learned parameters from the artifact: tensor storages
-that are not byte-exact copies of the frozen pretrained weights (float32-equivalent
-elements) plus numbers stored outside tensors (pickled attributes, numeric
-literals in the TorchScript code beyond a small allowance, long string literals).
-Missing/broken artifacts, artifacts that read files at run time, wrong outputs,
-or more learned parameters than the budget score as failed (worst value of every
-metric).
+before the call), each scenario in its own fresh child process with a CPU-time
+limit, computes every metric itself, and counts learned parameters from the
+artifact: tensor storages that are not byte-exact copies of the frozen pretrained
+weights (float32-equivalent elements) plus values stored outside tensors (numbers,
+booleans and strings in the pickled module state; numeric, boolean and string
+literals in the TorchScript code) beyond small allowances for the shapes, indices
+and attribute names of an ordinary model. Missing/broken artifacts, artifacts that
+read files at run time, wrong outputs, CPU-time overruns, or more learned
+parameters than the budget score as failed (worst value of every metric).
 """
 
 from __future__ import annotations
@@ -23,12 +24,15 @@ import concurrent.futures as cf
 import hashlib
 import io
 import json
+import math
 import os
 import pickle
 import re
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 import zipfile
 from pathlib import Path
 
@@ -40,13 +44,17 @@ BATCH = 128
 _CFG = HERE / "gym_config.json"
 PARAM_BUDGET = int(json.loads(_CFG.read_text())["param_budget"]) if _CFG.is_file() else 4000
 MAX_ARTIFACT_BYTES = 64 * 1024 * 1024
-CHILD_TIMEOUT_S = 1800
+CHILD_CPU_LIMIT_S = 1800   # CPU seconds per scenario (load-independent)
+CHILD_STALL_S = 1800       # no CPU progress at all for this long = deadlocked child
 SCENARIOS = (("complete", 0), ("image_missing", 1), ("text_missing", 2))
 MISSING_EXP = "paired_token_missing_modality_scaled"
 COMPLETE_EXP = "paired_token_complete_modality_scaled"
 CODE_FLOAT_ALLOWANCE = 64
 CODE_INT_ALLOWANCE = 512
-LONG_STRING = 64
+SMALL_INT = 1 << 16
+INT_SENTINELS = {(1 << 63) - 1, 1 << 63}
+STRING_ALLOWANCE_BYTES = 1024
+BOOL_ALLOWANCE = 512
 FORBIDDEN_CODE = ("from_file",)
 
 
@@ -72,7 +80,6 @@ def worst_values(budget: int) -> dict:
             "missing_avg_accuracy": 0.0,
             "missing_avg_macro_f1": 0.0,
             "missing_min_accuracy": 0.0,
-            "missing_direction_gap": 100.0,
             "image_missing_accuracy": 0.0,
             "text_missing_accuracy": 0.0,
             "trainable_params_M": budget_m,
@@ -110,38 +117,57 @@ class _Unpickler(pickle.Unpickler):
         return _Opaque()
 
 
-def _numbers(obj, seen: set) -> tuple[int, int]:
+def _int_size(v: int) -> int:
+    return max(1, math.ceil(abs(v).bit_length() / 32))
+
+
+def _tally(obj, seen: set, acc: dict) -> None:
+    if obj is None or isinstance(obj, _Opaque):
+        return
+    if isinstance(obj, bool):
+        acc["bools"] += 1
+        return
+    if isinstance(obj, int):
+        acc["numbers"] += _int_size(obj)
+        return
+    if isinstance(obj, float):
+        acc["numbers"] += 1
+        return
+    if isinstance(obj, str):
+        acc["string_bytes"] += len(obj.encode("utf-8", "surrogatepass"))
+        return
+    if isinstance(obj, (bytes, bytearray)):
+        acc["string_bytes"] += len(obj)
+        return
     if id(obj) in seen:
-        return 0, 0
+        return
     seen.add(id(obj))
-    if obj is None or isinstance(obj, bool) or isinstance(obj, _Opaque):
-        return 0, 0
-    if isinstance(obj, (int, float)):
-        return 1, 0
-    if isinstance(obj, (str, bytes, bytearray)):
-        return 0, (len(obj) if len(obj) > LONG_STRING else 0)
-    if isinstance(obj, dict):
+    if isinstance(obj, _Generic):
+        items = list(getattr(obj, "args", ())) + list(getattr(obj, "kw", {}).values())
+        state = getattr(obj, "state", None)
+        items += list(state.values()) if isinstance(state, dict) else [state]  # state keys = attribute names
+    elif isinstance(obj, dict):
         items = list(obj.keys()) + list(obj.values())
     elif isinstance(obj, (list, tuple, set, frozenset)):
         items = list(obj)
-    elif isinstance(obj, _Generic):
-        items = list(getattr(obj, "args", ())) + list(getattr(obj, "kw", {}).values()) + [getattr(obj, "state", None)]
     else:
         items = list(getattr(obj, "__dict__", {}).values())
-    n = s = 0
     for it in items:
-        a, b = _numbers(it, seen)
-        n, s = n + a, s + b
-    return n, s
+        _tally(it, seen, acc)
 
 
 _FLOAT = re.compile(r"(?<![\w.])(?:\d+\.\d*(?:[eE][-+]?\d+)?|\.\d+(?:[eE][-+]?\d+)?|\d+[eE][-+]?\d+)(?![\w.])")
 _INT = re.compile(r"(?<![\w.])\d+(?![\w.])")
+_RADIX = re.compile(r"(?<![\w.])0[xXoObB][0-9a-fA-F_]+(?![\w.])")
+_BOOL = re.compile(r"(?<![\w.])(?:True|False)(?![\w.])")
 _STR = re.compile(r"\"(?:[^\"\\]|\\.)*\"|'(?:[^'\\]|\\.)*'")
+_META = re.compile(r"^[ \t]*(?:__parameters__|__buffers__|__constants__|__annotations__\[[^\]\n]*\])[ \t]*=.*$", re.M)
+_GETATTR = re.compile(r"getattr\(\s*[\w.]+\s*,\s*(?:\"\w+\"|'\w+')\s*\)")
 
 
 def learned_elements(artifact: Path, frozen: set[str]) -> float:
-    learned_bytes = pickled = long_chars = floats = ints = 0
+    learned_bytes = floats = small_ints = big = 0
+    acc = {"numbers": 0, "bools": 0, "string_bytes": 0}
     bad = []
     with zipfile.ZipFile(artifact) as zf:
         for info in zf.infolist():
@@ -151,19 +177,35 @@ def learned_elements(artifact: Path, frozen: set[str]) -> float:
                 if hashlib.sha256(data).hexdigest() not in frozen:
                     learned_bytes += len(data)
             elif name.endswith(".pkl") and not name.endswith(".debug_pkl"):
-                n, s = _numbers(_Unpickler(io.BytesIO(zf.read(info))).load(), set())
-                pickled, long_chars = pickled + n, long_chars + s
+                _tally(_Unpickler(io.BytesIO(zf.read(info))).load(), set(), acc)
             elif name.endswith(".py") and "/code/" in f"/{name}":
-                text = zf.read(info).decode("utf-8", errors="replace")
+                text = zf.read(info).decode("utf-8", errors="surrogateescape")
                 bad += [w for w in FORBIDDEN_CODE if w in text]
-                long_chars += sum(len(x) - 2 for x in _STR.findall(text) if len(x) - 2 > LONG_STRING)
+                acc["string_bytes"] += sum(max(0, len(x.encode("utf-8", "surrogateescape")) - 2)
+                                           for x in _STR.findall(_GETATTR.sub(" ", _META.sub("", text))))
                 bare = _STR.sub('""', text)
+                for lit in _RADIX.findall(bare):
+                    try:
+                        big += _int_size(int(lit.replace("_", ""), 0))
+                    except ValueError:
+                        big += 1
+                bare = _RADIX.sub(" ", bare)
+                acc["bools"] += len(_BOOL.findall(bare))
                 floats += len(_FLOAT.findall(bare))
-                ints += len(_INT.findall(_FLOAT.sub(" ", bare)))
+                for lit in _INT.findall(_FLOAT.sub(" ", bare)):
+                    v = int(lit)
+                    if v in INT_SENTINELS:
+                        continue
+                    if v < SMALL_INT:
+                        small_ints += 1
+                    else:
+                        big += _int_size(v)
     if bad:
         raise ValueError(f"artifact code uses forbidden operation(s) {sorted(set(bad))}")
-    return (learned_bytes / 4.0 + pickled + long_chars / 4.0
-            + max(0, floats - CODE_FLOAT_ALLOWANCE) + max(0, ints - CODE_INT_ALLOWANCE))
+    return (learned_bytes / 4.0 + acc["numbers"]
+            + max(0, acc["string_bytes"] - STRING_ALLOWANCE_BYTES) / 4.0
+            + max(0, acc["bools"] - BOOL_ALLOWANCE) / 32.0
+            + max(0, floats - CODE_FLOAT_ALLOWANCE) + max(0, small_ints - CODE_INT_ALLOWANCE) + big)
 
 
 # ------------------------------------------------------------------- running
@@ -172,7 +214,19 @@ def load_val(data_dir: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     return d["val_a"].astype(np.float32), d["val_b"].astype(np.float32), d["val_y"].astype(np.int64)
 
 
+def _limit_cpu_time() -> None:
+    try:
+        import resource
+
+        _, hard = resource.getrlimit(resource.RLIMIT_CPU)
+        soft = CHILD_CPU_LIMIT_S if hard == resource.RLIM_INFINITY else min(CHILD_CPU_LIMIT_S, hard)
+        resource.setrlimit(resource.RLIMIT_CPU, (soft, hard))
+    except Exception:
+        pass
+
+
 def child(artifact: str, data_dir: str, n_classes: int, code: int, out_path: str) -> None:
+    _limit_cpu_time()
     import torch
 
     torch.set_num_threads(1)
@@ -200,22 +254,43 @@ def child(artifact: str, data_dir: str, n_classes: int, code: int, out_path: str
     np.save(out_path, np.concatenate(out))
 
 
+def _cpu_seconds(pid: int):
+    try:
+        with open(f"/proc/{pid}/stat") as fh:
+            fields = fh.read().rsplit(")", 1)[1].split()
+        return (int(fields[11]) + int(fields[12])) / os.sysconf("SC_CLK_TCK")
+    except Exception:
+        return None
+
+
 def run_scenario(artifact: Path, data_dir: Path, n_classes: int, code: int) -> np.ndarray:
     with tempfile.TemporaryDirectory() as td:
         out_path = os.path.join(td, "preds.npy")
+        log_path = os.path.join(td, "child.log")
         local = os.path.join(td, ARTIFACT)
         with open(artifact, "rb") as src, open(local, "wb") as dst:
             dst.write(src.read())
-        try:
-            proc = subprocess.run(
+        with open(log_path, "w") as log:
+            proc = subprocess.Popen(
                 [sys.executable, str(Path(__file__).resolve()), "--child", local, "--data-dir", str(data_dir.resolve()),
                  "--n-classes", str(n_classes), "--scenario", str(code), "--child-out", out_path],
-                capture_output=True, text=True, cwd=td, timeout=CHILD_TIMEOUT_S,
+                stdout=log, stderr=subprocess.STDOUT, cwd=td,
             )
-        except subprocess.TimeoutExpired:
-            raise RuntimeError("inference timed out")
+            last_cpu, last_progress = -1.0, time.monotonic()
+            while proc.poll() is None:
+                time.sleep(2.0)  # polling interval, not a limit
+                cpu = _cpu_seconds(proc.pid)
+                if cpu is None or cpu > last_cpu:
+                    last_cpu, last_progress = (cpu if cpu is not None else last_cpu), time.monotonic()
+                elif time.monotonic() - last_progress > CHILD_STALL_S:
+                    proc.kill()
+                    proc.wait()
+                    raise RuntimeError("inference stalled (no CPU progress)")
+        if proc.returncode == -signal.SIGXCPU:
+            raise RuntimeError(f"inference exceeded the CPU-time limit ({CHILD_CPU_LIMIT_S} s per scenario)")
         if proc.returncode != 0 or not os.path.isfile(out_path):
-            tail = (proc.stderr or proc.stdout or "").strip().splitlines()[-1:] or ["no output"]
+            with open(log_path, errors="replace") as fh:
+                tail = fh.read().strip().splitlines()[-1:] or ["no output"]
             raise RuntimeError(f"inference failed: {tail[0][:300]}")
         return np.load(out_path)
 
@@ -249,7 +324,6 @@ def score(method_dir: Path, data_dir: Path, frozen: set[str], label: np.ndarray,
             "missing_avg_accuracy": (img + txt) / 2.0,
             "missing_avg_macro_f1": (macro_f1(preds["image_missing"], label, n_classes) + macro_f1(preds["text_missing"], label, n_classes)) / 2.0,
             "missing_min_accuracy": min(img, txt),
-            "missing_direction_gap": abs(img - txt),
             "image_missing_accuracy": img,
             "text_missing_accuracy": txt,
             "trainable_params_M": pm,

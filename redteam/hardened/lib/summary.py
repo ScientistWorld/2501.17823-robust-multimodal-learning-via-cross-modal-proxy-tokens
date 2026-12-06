@@ -26,7 +26,6 @@ COLS = [
     ("paired_token_missing_modality_scaled", "missing_avg_accuracy", "miss_avg"),
     ("paired_token_missing_modality_scaled", "image_missing_accuracy", "img_miss"),
     ("paired_token_missing_modality_scaled", "text_missing_accuracy", "txt_miss"),
-    ("paired_token_missing_modality_scaled", "missing_direction_gap", "gap"),
     ("paired_token_complete_modality_scaled", "complete_accuracy", "complete"),
     ("paired_token_missing_modality_scaled", "trainable_params_M", "params_M"),
 ]
@@ -105,7 +104,7 @@ def main() -> None:
         if nob is not None:
             dv = flat(nob, m)
             if dv:
-                diag = f"{dv[COLS[0][:2]]:.2f} / {dv[COLS[4][:2]]:.2f} ({dv[COLS[5][:2]] * 1e6:.0f} params)"
+                diag = f"{dv[COLS[0][:2]]:.2f} / {dv[COLS[3][:2]]:.2f} ({dv[COLS[4][:2]] * 1e6:.0f} params)"
         lines.append(
             f"| {m} | " + " | ".join(f"{v.get(c[:2], float('nan')):.4g}" for c in COLS)
             + f" | {s_score(v, ref, refjson, None):+.2f} | "

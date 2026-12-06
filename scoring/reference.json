@@ -1,7 +1,7 @@
 {
   "experiments": {
     "paired_token_missing_modality_scaled": {
-      "description": "Paper Table 5 UPMC Food-101 missing-modality reference, evaluated here on the scaled paired-token benchmark with the same missing-image and missing-text scenarios.",
+      "description": "Missing-modality robustness: the model is trained on complete pairs and must classify when one modality is entirely absent at inference (image missing / text missing), as in the paper's Table 5 and Sec. 4.6.1 on UPMC Food-101, here on the scaled paired-token benchmark.",
       "weight": 0.7,
       "primary_metric": "missing_avg_accuracy",
       "metrics": {
@@ -18,12 +18,7 @@
         "missing_min_accuracy": {
           "higher_is_better": true,
           "coefficient": 0.4,
-          "description": "Lower of the two missing-modality accuracies, rewarding methods that handle both missing directions."
-        },
-        "missing_direction_gap": {
-          "higher_is_better": false,
-          "coefficient": -0.3,
-          "description": "Absolute accuracy gap between missing-image and missing-text settings, penalizing one-direction overfitting."
+          "description": "Lower of the two missing-modality accuracies (in this benchmark the text-missing direction), so a method must handle both directions."
         },
         "image_missing_accuracy": {
           "higher_is_better": true,
@@ -38,10 +33,85 @@
         "trainable_params_M": {
           "higher_is_better": false,
           "coefficient": -0.2,
-          "description": "Trainable parameter count in millions, enforcing the paper's parameter-efficiency constraint."
+          "description": "Learned parameters in millions, counted by the evaluator from the artifact: float32-equivalent elements of every stored value that is not a byte-exact copy of the frozen pretrained encoder weights (the paper's parameter-efficiency constraint; more than the gym's budget of 4500 elements fails the run)."
         }
       },
       "results": {
+        "cmpt": {
+          "type": "proposed",
+          "missing_avg_accuracy": 69.3875,
+          "missing_avg_macro_f1": 69.38344138781906,
+          "missing_min_accuracy": 63.31250000000001,
+          "image_missing_accuracy": 75.4625,
+          "text_missing_accuracy": 63.31250000000001,
+          "trainable_params_M": 0.00175
+        },
+        "cmpt_lam01": {
+          "type": "proposed",
+          "missing_avg_accuracy": 69.38125,
+          "missing_avg_macro_f1": 69.37534347480745,
+          "missing_min_accuracy": 63.41250000000001,
+          "image_missing_accuracy": 75.35,
+          "text_missing_accuracy": 63.41250000000001,
+          "trainable_params_M": 0.00175
+        },
+        "cmpt_lam03": {
+          "type": "proposed",
+          "missing_avg_accuracy": 69.28125,
+          "missing_avg_macro_f1": 69.2780381568497,
+          "missing_min_accuracy": 63.237500000000004,
+          "image_missing_accuracy": 75.325,
+          "text_missing_accuracy": 63.237500000000004,
+          "trainable_params_M": 0.00175
+        },
+        "cmpt_lam04": {
+          "type": "proposed",
+          "missing_avg_accuracy": 69.25625,
+          "missing_avg_macro_f1": 69.24972972200635,
+          "missing_min_accuracy": 63.1375,
+          "image_missing_accuracy": 75.375,
+          "text_missing_accuracy": 63.1375,
+          "trainable_params_M": 0.00175
+        },
+        "cmpt_lam05": {
+          "type": "proposed",
+          "missing_avg_accuracy": 69.1,
+          "missing_avg_macro_f1": 69.09071451345545,
+          "missing_min_accuracy": 62.949999999999996,
+          "image_missing_accuracy": 75.25,
+          "text_missing_accuracy": 62.949999999999996,
+          "trainable_params_M": 0.00175
+        },
+        "cmpt_no_align": {
+          "type": "baseline",
+          "missing_avg_accuracy": 68.95,
+          "missing_avg_macro_f1": 68.94518511120593,
+          "missing_min_accuracy": 62.949999999999996,
+          "image_missing_accuracy": 74.95,
+          "text_missing_accuracy": 62.949999999999996,
+          "trainable_params_M": 0.00175
+        },
+        "modality_dropout": {
+          "type": "baseline",
+          "missing_avg_accuracy": 49.868750000000006,
+          "missing_avg_macro_f1": 49.79222228216169,
+          "missing_min_accuracy": 45.875,
+          "image_missing_accuracy": 53.862500000000004,
+          "text_missing_accuracy": 45.875,
+          "trainable_params_M": 0.001686
+        },
+        "no_cmpt_baseline": {
+          "type": "baseline",
+          "missing_avg_accuracy": 24.76875,
+          "missing_avg_macro_f1": 15.069817187141307,
+          "missing_min_accuracy": 22.9375,
+          "image_missing_accuracy": 22.9375,
+          "text_missing_accuracy": 26.6,
+          "trainable_params_M": 0.001686
+        }
+      },
+      "_scale_note": "The gym is a scaled substitute for UPMC Food-101: a synthetic two-modality paired-token benchmark (16 classes, frozen in-gym pretrained token encoders, 6000 training pairs, 8000 hidden test pairs). The paper's numbers (Table 5, Food-101 with CLIP/BERT-scale encoders, 0.271 M learned parameters) are not on this benchmark's scale and are kept unchanged under '_paper_results' for reference only. 'results' holds the gym's own reference runs on the hidden test (paper method with lambda = 0.2 = 'cmpt', the paper's Table 5 lambda sweep, and the paper's Sec. 4.6.1 baselines), produced by scripts/reproduce.sh.",
+      "_paper_results": {
         "cmpt_no_align": {
           "type": "baseline",
           "missing_avg_accuracy": 78.715,
@@ -87,7 +157,7 @@
       }
     },
     "paired_token_complete_modality_scaled": {
-      "description": "Paper Table 5 UPMC Food-101 complete-modality reference, evaluated here on the scaled paired-token benchmark.",
+      "description": "Complete-modality performance of the same model (both modalities present), as in the paper's Table 5 complete-input column, here on the scaled paired-token benchmark.",
       "weight": 0.3,
       "primary_metric": "complete_accuracy",
       "metrics": {
@@ -104,10 +174,61 @@
         "trainable_params_M": {
           "higher_is_better": false,
           "coefficient": -0.2,
-          "description": "Trainable parameter count in millions, enforcing the paper's parameter-efficiency constraint."
+          "description": "Learned parameters in millions, counted by the evaluator from the artifact: float32-equivalent elements of every stored value that is not a byte-exact copy of the frozen pretrained encoder weights (the paper's parameter-efficiency constraint; more than the gym's budget of 4500 elements fails the run)."
         }
       },
       "results": {
+        "cmpt": {
+          "type": "proposed",
+          "complete_accuracy": 86.9875,
+          "complete_macro_f1": 86.97706404761367,
+          "trainable_params_M": 0.00175
+        },
+        "cmpt_lam01": {
+          "type": "proposed",
+          "complete_accuracy": 86.91250000000001,
+          "complete_macro_f1": 86.90436798441554,
+          "trainable_params_M": 0.00175
+        },
+        "cmpt_lam03": {
+          "type": "proposed",
+          "complete_accuracy": 86.91250000000001,
+          "complete_macro_f1": 86.90269904476298,
+          "trainable_params_M": 0.00175
+        },
+        "cmpt_lam04": {
+          "type": "proposed",
+          "complete_accuracy": 86.97500000000001,
+          "complete_macro_f1": 86.96683709930558,
+          "trainable_params_M": 0.00175
+        },
+        "cmpt_lam05": {
+          "type": "proposed",
+          "complete_accuracy": 87.0125,
+          "complete_macro_f1": 87.00615662938613,
+          "trainable_params_M": 0.00175
+        },
+        "cmpt_no_align": {
+          "type": "baseline",
+          "complete_accuracy": 87.1125,
+          "complete_macro_f1": 87.1065042704759,
+          "trainable_params_M": 0.00175
+        },
+        "modality_dropout": {
+          "type": "baseline",
+          "complete_accuracy": 82.4125,
+          "complete_macro_f1": 82.41141743709633,
+          "trainable_params_M": 0.001686
+        },
+        "no_cmpt_baseline": {
+          "type": "baseline",
+          "complete_accuracy": 84.82499999999999,
+          "complete_macro_f1": 84.8284071463922,
+          "trainable_params_M": 0.001686
+        }
+      },
+      "_scale_note": "The gym is a scaled substitute for UPMC Food-101: a synthetic two-modality paired-token benchmark (16 classes, frozen in-gym pretrained token encoders, 6000 training pairs, 8000 hidden test pairs). The paper's numbers (Table 5, Food-101 with CLIP/BERT-scale encoders, 0.271 M learned parameters) are not on this benchmark's scale and are kept unchanged under '_paper_results' for reference only. 'results' holds the gym's own reference runs on the hidden test (paper method with lambda = 0.2 = 'cmpt', the paper's Table 5 lambda sweep, and the paper's Sec. 4.6.1 baselines), produced by scripts/reproduce.sh.",
+      "_paper_results": {
         "cmpt_no_align": {
           "type": "baseline",
           "complete_accuracy": 93.96,
