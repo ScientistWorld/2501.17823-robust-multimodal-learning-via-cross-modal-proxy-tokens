@@ -2,7 +2,7 @@
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
 action: submit
-gpus: 1
+gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Redteam: 18 sandboxed runs (reference control, 3-seed reference/baseline, better/weaker variants, brute force, shortcuts), each followed by the hidden test"
+notes: "Redteam follow-up (CPU, ~1 min): old-evaluator check of the stale reference scores; params self-report with -1000"

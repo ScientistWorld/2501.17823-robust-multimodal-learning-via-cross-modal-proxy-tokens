@@ -32,7 +32,7 @@ GYM_TEST = json.loads((WS / "scoring" / "scores_test.json").read_text())
 REF_METHOD = "cmpt"
 
 ORDER = [
-    "reference_control", "ref_seeds",
+    "reference_control", "reference_stale_check", "ref_seeds",
     "better_longer_training", "better_more_data", "better_full_finetune",
     "weaker_short_training", "weaker_no_cmpt", "weaker_dropout_only",
     "bruteforce_per_scenario_lr",
