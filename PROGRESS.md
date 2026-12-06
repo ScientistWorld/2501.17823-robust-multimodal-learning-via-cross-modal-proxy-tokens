@@ -66,3 +66,10 @@
 - Data/resource scale: the paper evaluates on UPMC Food-101, MM-IMDb, KS, AVE, and CREMA-D. This first reproduction uses a deterministic synthetic paired-token classification benchmark because the original multimodal datasets are large external downloads and the minimum goal is to verify the algorithmic claim end to end.
 - Model scale: the paper uses CLIP ViT/BERT or AST/ViT pretrained encoders. This reproduction uses smaller frozen transformer encoders with rank-1 LoRA in the same attention projections to keep the first experiment within a quick compute job.
 - Algorithm: CMPTs, rank-1 LoRA adaptation, MSE proxy/class-token alignment, missing-modality gating, and additive fusion are preserved.
+
+## Final hardening (iteration 11, 2026-12-06)
+
+- The benchmark, hidden test and reference were rebuilt; see `HARDENING.md`. Agents submit one TorchScript artifact per method. The hidden test runs it on 8000 hidden pairs generated in `eval/test/`, counts learned parameters from the artifact (budget 4500) and gives failed runs the worst values.
+- The method uses the paper's training settings and the authors' official Food-101 output path, on frozen pretrained encoders.
+- Reference (`cmpt`, hidden test): 69.39 missing-average / 86.99 complete accuracy with 1750 learned parameters. λ = 0: 68.95 / 87.11. Modality dropout: 49.87 / 82.41. No-CMPT baseline: 24.77 / 84.82.
+- The reference reruns exactly from `scripts/reproduce.sh`, and `python validate.py --post-design` passes.

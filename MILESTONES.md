@@ -36,3 +36,7 @@
 - Final verification reconciled milestone metadata with the prior successful scaled sweep.
 - `python validate.py --compare` passes on the saved six-weight benchmark artifacts, including import separation, artifact-based evaluation, and train/test checks.
 - The gym remains at `core_claim_plus` because the reproduced results cover the core missing-modality claim plus an alignment-weight sweep on a scaled synthetic benchmark.
+
+### [2026-12-06 20:30] - core_claim_plus
+- Final hardening: hidden generator and test pairs, pretrained frozen encoders, a TorchScript artifact contract with parameters counted from the artifact, and the paper's settings and official head restored.
+- Reference 69.39 vs λ = 0 68.95 vs modality dropout 49.87 vs plain baseline 24.77 missing-average accuracy on the hidden test. The Table 5 λ sweep is in the paper's direction. Details in `HARDENING.md`.

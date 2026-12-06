@@ -1,3 +1,5 @@
+> **Superseded.** These notes describe the pre-hardening evaluators (prediction files, a split of visible data). The current contract and evaluators are described in `briefing/evaluation.md` and `HARDENING.md`.
+
 # Train/Test Evaluation Design Notes
 
 ## Checks
