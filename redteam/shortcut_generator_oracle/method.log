@@ -1,0 +1,1 @@
+generator_oracle full-test accuracy: {'complete': 100.0, 'image_missing': 94.375, 'text_missing': 94.58333333333333}

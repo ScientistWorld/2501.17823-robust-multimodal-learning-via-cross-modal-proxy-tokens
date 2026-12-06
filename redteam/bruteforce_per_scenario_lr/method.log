@@ -1,0 +1,1 @@
+bruteforce_lr full-test accuracy: {'complete': 99.89583333333333, 'image_missing': 84.6875, 'text_missing': 87.39583333333333} params: 24624

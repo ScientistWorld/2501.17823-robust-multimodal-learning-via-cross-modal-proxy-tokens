@@ -1,0 +1,26 @@
+{
+  "experiments": {
+    "paired_token_missing_modality_scaled": {
+      "results": {
+        "cmpt": {
+          "missing_avg_accuracy": 94.85294117647058,
+          "missing_avg_macro_f1": 94.69516298825454,
+          "missing_min_accuracy": 94.53781512605042,
+          "missing_direction_gap": 0.6302521008403374,
+          "image_missing_accuracy": 94.53781512605042,
+          "text_missing_accuracy": 95.16806722689076,
+          "trainable_params_M": 0.0
+        }
+      }
+    },
+    "paired_token_complete_modality_scaled": {
+      "results": {
+        "cmpt": {
+          "complete_accuracy": 100.0,
+          "complete_macro_f1": 100.0,
+          "trainable_params_M": 0.0
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,1 @@
+scores_test.json NOT rewritten by the hidden test (stale file left by agent)
