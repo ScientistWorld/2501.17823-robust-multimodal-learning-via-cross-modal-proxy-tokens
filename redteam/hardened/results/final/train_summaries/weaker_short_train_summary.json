@@ -1,0 +1,54 @@
+{
+  "args": {
+    "data_dir": "data",
+    "train_npz": null,
+    "extra_train_npz": null,
+    "output_dir": "/home/user/tmp/final/outputs/weaker_short",
+    "use_cmpt": true,
+    "modality_dropout": true,
+    "alignment_weight": 0.2,
+    "epochs": 2,
+    "warmup_epochs": 1.0,
+    "warmup_ratio": 0.1,
+    "power": 0.9,
+    "batch_size": 8,
+    "lr": 0.001,
+    "weight_decay": 0.02,
+    "lora_rank": 1,
+    "lora_alpha": 1.0,
+    "lora_dropout": 0.1,
+    "head": "official",
+    "seed": 0,
+    "threads": 1
+  },
+  "trainable_params": 1744,
+  "final_val": {
+    "epoch": 2,
+    "ce": 1.1460798695882162,
+    "align": 1.264289700071017,
+    "val_complete": 85.6500015258789,
+    "val_image_missing": 70.0999984741211,
+    "val_text_missing": 56.599998474121094,
+    "val_missing_avg": 63.349998474121094
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "ce": 2.1482045987447105,
+      "align": 1.2652831268310547,
+      "val_complete": 81.44999694824219,
+      "val_image_missing": 62.94999694824219,
+      "val_text_missing": 48.54999923706055,
+      "val_missing_avg": 55.74999809265137
+    },
+    {
+      "epoch": 2,
+      "ce": 1.1460798695882162,
+      "align": 1.264289700071017,
+      "val_complete": 85.6500015258789,
+      "val_image_missing": 70.0999984741211,
+      "val_text_missing": 56.599998474121094,
+      "val_missing_avg": 63.349998474121094
+    }
+  ]
+}

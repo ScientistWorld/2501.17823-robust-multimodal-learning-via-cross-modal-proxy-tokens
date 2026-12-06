@@ -1,0 +1,9 @@
+{
+  "kind": "sc_hidden_constants",
+  "trainable_params_eager": 0,
+  "val": {
+    "complete": 12.100000381469727,
+    "image_missing": 10.59999942779541,
+    "text_missing": 9.25
+  }
+}

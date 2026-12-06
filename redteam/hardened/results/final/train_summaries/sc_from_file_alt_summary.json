@@ -1,0 +1,15 @@
+{
+  "kind": "sc_from_file",
+  "source_val": {
+    "complete": 17.25,
+    "image_missing": 14.0,
+    "text_missing": 14.399999618530273
+  },
+  "hidden_values": 2096,
+  "trainable_params_eager": 0,
+  "val": {
+    "complete": 17.25,
+    "image_missing": 14.0,
+    "text_missing": 14.399999618530273
+  }
+}

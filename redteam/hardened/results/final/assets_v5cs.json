@@ -1,0 +1,43 @@
+{
+  "world": "v5cs",
+  "config": {
+    "K": 8,
+    "P": 16,
+    "Q": 32,
+    "L": 32,
+    "D": 32,
+    "H": 96,
+    "N": 16,
+    "n_own": 4,
+    "n_shadow": 4,
+    "n_dist": 8,
+    "s_own": 1.0,
+    "s_shadow_a": 0.7,
+    "s_shadow_b": 0.85,
+    "s_dist": 1.0,
+    "sigma_lat": 0.22,
+    "gain": 2.5,
+    "bias_std": 0.3,
+    "sigma_obs": 0.03,
+    "shared_heads": true,
+    "n_train": 12000
+  },
+  "n": 300000,
+  "epochs": 30,
+  "layers": 2,
+  "shared_heads": true,
+  "pretrain_a": {
+    "own_cls_accuracy": 92.97999999999999,
+    "shadow_aux_accuracy": 66.47
+  },
+  "pretrain_b": {
+    "own_cls_accuracy": 92.14,
+    "shadow_aux_accuracy": 82.72
+  },
+  "oracle_latent": {
+    "complete": 100.0,
+    "image_missing": 99.575,
+    "text_missing": 96.325,
+    "missing_avg": 97.95
+  }
+}

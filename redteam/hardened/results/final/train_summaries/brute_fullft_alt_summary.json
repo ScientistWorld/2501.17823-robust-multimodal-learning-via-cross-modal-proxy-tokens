@@ -1,0 +1,9 @@
+{
+  "kind": "fullft",
+  "trainable_params_eager": 86032,
+  "val": {
+    "complete": 73.4000015258789,
+    "image_missing": 62.400001525878906,
+    "text_missing": 48.79999923706055
+  }
+}

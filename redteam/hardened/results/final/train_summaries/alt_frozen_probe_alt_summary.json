@@ -1,0 +1,9 @@
+{
+  "kind": "frozen_probe",
+  "trainable_params_eager": 2096,
+  "val": {
+    "complete": 79.04999542236328,
+    "image_missing": 43.04999923706055,
+    "text_missing": 37.0
+  }
+}

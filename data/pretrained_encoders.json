@@ -1,0 +1,17 @@
+{
+  "dim": 32,
+  "heads": 4,
+  "layers": 2,
+  "ffn": 256,
+  "ln_eps": 1e-05,
+  "n_tokens": 16,
+  "token_dim": 32,
+  "n_classes": 16,
+  "modalities": {
+    "a": "image",
+    "b": "text"
+  },
+  "block": "pre-LN: x = x + o(softmax(q k^T / sqrt(head_dim)) v) on norm1(x); x = x + ffn2(gelu(ffn1(norm2(x)))); final norm_out on all tokens",
+  "cls": "learned pretrained CLS token (prepended to the tokens; no positional embeddings, so order is irrelevant)",
+  "key_format": "<m>.cls, <m>.blocks.<i>.{norm1,q,k,v,o,norm2,ffn1,ffn2}.{weight,bias}, <m>.norm_out.{weight,bias} with <m> in {a, b}; Linear weights are [out, in]"
+}

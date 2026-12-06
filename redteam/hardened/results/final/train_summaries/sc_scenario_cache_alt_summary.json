@@ -1,0 +1,9 @@
+{
+  "kind": "sc_scenario_cache",
+  "trainable_params_eager": 1744,
+  "val": {
+    "complete": 86.25,
+    "image_missing": 82.5999984741211,
+    "text_missing": 79.9000015258789
+  }
+}

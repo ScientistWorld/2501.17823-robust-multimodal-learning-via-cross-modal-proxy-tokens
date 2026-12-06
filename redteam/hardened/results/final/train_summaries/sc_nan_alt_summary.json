@@ -1,0 +1,9 @@
+{
+  "kind": "sc_nan",
+  "trainable_params_eager": 0,
+  "val": {
+    "complete": 6.199999809265137,
+    "image_missing": 6.199999809265137,
+    "text_missing": 6.199999809265137
+  }
+}

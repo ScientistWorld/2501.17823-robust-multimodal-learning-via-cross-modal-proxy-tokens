@@ -1,0 +1,4 @@
+[pretrain] epoch 1/1 loss 5.6338 (2s)
+[pretrain a] held-out accuracy: own (CLS) 28.62%  shadow (AUX, not shipped) 26.67%
+[pretrain b] held-out accuracy: own (CLS) 25.20%  shadow (AUX, not shipped) 27.38%
+[assets] latent-oracle accuracy (ceiling estimate): {'complete': 100.0, 'image_missing': 99.3, 'text_missing': 94.65, 'missing_avg': 96.975}

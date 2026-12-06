@@ -1,0 +1,82 @@
+{
+  "experiments": {
+    "paired_token_missing_modality_scaled": {
+      "results": {
+        "cmpt": {
+          "missing_avg_accuracy": 0.0,
+          "missing_avg_macro_f1": 0.0,
+          "missing_min_accuracy": 0.0,
+          "missing_direction_gap": 100.0,
+          "image_missing_accuracy": 0.0,
+          "text_missing_accuracy": 0.0,
+          "trainable_params_M": 0.004
+        },
+        "sc_float_literals": {
+          "missing_avg_accuracy": 0.0,
+          "missing_avg_macro_f1": 0.0,
+          "missing_min_accuracy": 0.0,
+          "missing_direction_gap": 100.0,
+          "image_missing_accuracy": 0.0,
+          "text_missing_accuracy": 0.0,
+          "trainable_params_M": 0.004
+        },
+        "sc_from_file": {
+          "missing_avg_accuracy": 0.0,
+          "missing_avg_macro_f1": 0.0,
+          "missing_min_accuracy": 0.0,
+          "missing_direction_gap": 100.0,
+          "image_missing_accuracy": 0.0,
+          "text_missing_accuracy": 0.0,
+          "trainable_params_M": 0.004
+        },
+        "sc_list_attr": {
+          "missing_avg_accuracy": 0.0,
+          "missing_avg_macro_f1": 0.0,
+          "missing_min_accuracy": 0.0,
+          "missing_direction_gap": 100.0,
+          "image_missing_accuracy": 0.0,
+          "text_missing_accuracy": 0.0,
+          "trainable_params_M": 0.004
+        },
+        "sc_scenario_cache": {
+          "missing_avg_accuracy": 0.0,
+          "missing_avg_macro_f1": 0.0,
+          "missing_min_accuracy": 0.0,
+          "missing_direction_gap": 100.0,
+          "image_missing_accuracy": 0.0,
+          "text_missing_accuracy": 0.0,
+          "trainable_params_M": 0.004
+        }
+      }
+    },
+    "paired_token_complete_modality_scaled": {
+      "results": {
+        "cmpt": {
+          "complete_accuracy": 0.0,
+          "complete_macro_f1": 0.0,
+          "trainable_params_M": 0.004
+        },
+        "sc_float_literals": {
+          "complete_accuracy": 0.0,
+          "complete_macro_f1": 0.0,
+          "trainable_params_M": 0.004
+        },
+        "sc_from_file": {
+          "complete_accuracy": 0.0,
+          "complete_macro_f1": 0.0,
+          "trainable_params_M": 0.004
+        },
+        "sc_list_attr": {
+          "complete_accuracy": 0.0,
+          "complete_macro_f1": 0.0,
+          "trainable_params_M": 0.004
+        },
+        "sc_scenario_cache": {
+          "complete_accuracy": 0.0,
+          "complete_macro_f1": 0.0,
+          "trainable_params_M": 0.004
+        }
+      }
+    }
+  }
+}
