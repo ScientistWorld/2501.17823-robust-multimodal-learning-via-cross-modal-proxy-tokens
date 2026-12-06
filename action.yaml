@@ -1,8 +1,6 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: submit
-gpus: 0
-test: false
+action: done
 milestone: core_claim_plus
-notes: "Final check (CPU): retrain the 8 reference runs one at a time from the final code, rescore with the hardened evaluators, build 5 new parameter-hiding shortcuts, run all saved variants/brute force/shortcuts through the final hidden test, and the pre-fix evaluator on the new shortcuts."
+notes: "Final hardening done (HARDENING.md): hidden generator/test pairs, TorchScript artifact contract with parameters counted from the artifact (hidden-value channels closed), CPU-time limit instead of wall clock, gap metric removed, paper numbers under _paper_results; reference 69.39/86.99 reruns exactly; better variants +0.57..+1.29 (z 3-6.5); all REDTEAM shortcuts fail; validate.py passes."
