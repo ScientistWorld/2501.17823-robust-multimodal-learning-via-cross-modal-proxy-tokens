@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: false
 milestone: core_claim_plus
-notes: "Hardening sweep: smoke test, then 3 candidate hidden worlds x (CMPT ref 3 seeds, ablations, lambda sweep, better/weaker variants, brute force, cheap baselines, shortcuts) through the new TorchScript hidden-test evaluator."
+notes: "Hardening sweep v3: smoke, then 3 synonym-codebook worlds (AUX-pretrained frozen encoders) x reference/ablations/variants/brute force/cheap baselines through the TorchScript hidden test."
